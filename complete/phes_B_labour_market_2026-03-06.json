@@ -1,0 +1,1194 @@
+{
+  "meta": {
+    "project": "PHES — Project Human Economic Synthesis",
+    "exported": "2026-03-06T22:26:45.612Z",
+    "coverage": "1975–2025",
+    "geography": "United Kingdom",
+    "category": "Labour Market",
+    "category_code": "B",
+    "metrics_collected": 7
+  },
+  "categories": {
+    "B": {
+      "name": "Labour Market",
+      "subtitle": "7 metrics · ONS LFS + ASHE",
+      "metrics": {
+        "B1": {
+          "name": "Employment Rate (16-64)",
+          "unit": "%",
+          "source": "ONS",
+          "api_type": "ons",
+          "series_code": "LF24",
+          "data": [
+            {
+              "year": 1975,
+              "value": 72.6
+            },
+            {
+              "year": 1976,
+              "value": 71.9
+            },
+            {
+              "year": 1977,
+              "value": 71.6
+            },
+            {
+              "year": 1978,
+              "value": 71.6
+            },
+            {
+              "year": 1979,
+              "value": 71.8
+            },
+            {
+              "year": 1980,
+              "value": 70.8
+            },
+            {
+              "year": 1981,
+              "value": 68.5
+            },
+            {
+              "year": 1982,
+              "value": 66.8
+            },
+            {
+              "year": 1983,
+              "value": 65.9
+            },
+            {
+              "year": 1984,
+              "value": 66.8
+            },
+            {
+              "year": 1985,
+              "value": 67.4
+            },
+            {
+              "year": 1986,
+              "value": 67.7
+            },
+            {
+              "year": 1987,
+              "value": 68.8
+            },
+            {
+              "year": 1988,
+              "value": 70.9
+            },
+            {
+              "year": 1989,
+              "value": 72.5
+            },
+            {
+              "year": 1990,
+              "value": 72.7
+            },
+            {
+              "year": 1991,
+              "value": 70.7
+            },
+            {
+              "year": 1992,
+              "value": 69
+            },
+            {
+              "year": 1993,
+              "value": 68.4
+            },
+            {
+              "year": 1994,
+              "value": 68.9
+            },
+            {
+              "year": 1995,
+              "value": 69.5
+            },
+            {
+              "year": 1996,
+              "value": 70
+            },
+            {
+              "year": 1997,
+              "value": 71
+            },
+            {
+              "year": 1998,
+              "value": 71.5
+            },
+            {
+              "year": 1999,
+              "value": 72.1
+            },
+            {
+              "year": 2000,
+              "value": 72.5
+            },
+            {
+              "year": 2001,
+              "value": 72.6
+            },
+            {
+              "year": 2002,
+              "value": 72.7
+            },
+            {
+              "year": 2003,
+              "value": 72.8
+            },
+            {
+              "year": 2004,
+              "value": 72.9
+            },
+            {
+              "year": 2005,
+              "value": 72.9
+            },
+            {
+              "year": 2006,
+              "value": 72.8
+            },
+            {
+              "year": 2007,
+              "value": 72.7
+            },
+            {
+              "year": 2008,
+              "value": 72.6
+            },
+            {
+              "year": 2009,
+              "value": 70.9
+            },
+            {
+              "year": 2010,
+              "value": 70.4
+            },
+            {
+              "year": 2011,
+              "value": 70.3
+            },
+            {
+              "year": 2012,
+              "value": 71
+            },
+            {
+              "year": 2013,
+              "value": 71.5
+            },
+            {
+              "year": 2014,
+              "value": 72.9
+            },
+            {
+              "year": 2015,
+              "value": 73.7
+            },
+            {
+              "year": 2016,
+              "value": 74.3
+            },
+            {
+              "year": 2017,
+              "value": 74.9
+            },
+            {
+              "year": 2018,
+              "value": 75.5
+            },
+            {
+              "year": 2019,
+              "value": 76.1
+            },
+            {
+              "year": 2020,
+              "value": 75.1
+            },
+            {
+              "year": 2021,
+              "value": 74.8
+            },
+            {
+              "year": 2022,
+              "value": 75.1
+            },
+            {
+              "year": 2023,
+              "value": 75.1
+            },
+            {
+              "year": 2024,
+              "value": 74.8
+            },
+            {
+              "year": 2025,
+              "value": 75.1
+            }
+          ]
+        },
+        "B2": {
+          "name": "Unemployment Rate (ILO)",
+          "unit": "%",
+          "source": "ONS",
+          "api_type": "ons",
+          "series_code": "MGSX",
+          "data": [
+            {
+              "year": 1975,
+              "value": 4.5
+            },
+            {
+              "year": 1976,
+              "value": 5.4
+            },
+            {
+              "year": 1977,
+              "value": 5.6
+            },
+            {
+              "year": 1978,
+              "value": 5.5
+            },
+            {
+              "year": 1979,
+              "value": 5.4
+            },
+            {
+              "year": 1980,
+              "value": 6.8
+            },
+            {
+              "year": 1981,
+              "value": 9.6
+            },
+            {
+              "year": 1982,
+              "value": 10.7
+            },
+            {
+              "year": 1983,
+              "value": 11.5
+            },
+            {
+              "year": 1984,
+              "value": 11.8
+            },
+            {
+              "year": 1985,
+              "value": 11.4
+            },
+            {
+              "year": 1986,
+              "value": 11.3
+            },
+            {
+              "year": 1987,
+              "value": 10.4
+            },
+            {
+              "year": 1988,
+              "value": 8.6
+            },
+            {
+              "year": 1989,
+              "value": 7.2
+            },
+            {
+              "year": 1990,
+              "value": 7.1
+            },
+            {
+              "year": 1991,
+              "value": 8.9
+            },
+            {
+              "year": 1992,
+              "value": 9.9
+            },
+            {
+              "year": 1993,
+              "value": 10.4
+            },
+            {
+              "year": 1994,
+              "value": 9.5
+            },
+            {
+              "year": 1995,
+              "value": 8.6
+            },
+            {
+              "year": 1996,
+              "value": 8.1
+            },
+            {
+              "year": 1997,
+              "value": 6.9
+            },
+            {
+              "year": 1998,
+              "value": 6.2
+            },
+            {
+              "year": 1999,
+              "value": 6
+            },
+            {
+              "year": 2000,
+              "value": 5.4
+            },
+            {
+              "year": 2001,
+              "value": 5.1
+            },
+            {
+              "year": 2002,
+              "value": 5.2
+            },
+            {
+              "year": 2003,
+              "value": 5
+            },
+            {
+              "year": 2004,
+              "value": 4.8
+            },
+            {
+              "year": 2005,
+              "value": 4.8
+            },
+            {
+              "year": 2006,
+              "value": 5.4
+            },
+            {
+              "year": 2007,
+              "value": 5.3
+            },
+            {
+              "year": 2008,
+              "value": 5.7
+            },
+            {
+              "year": 2009,
+              "value": 7.6
+            },
+            {
+              "year": 2010,
+              "value": 7.9
+            },
+            {
+              "year": 2011,
+              "value": 8.1
+            },
+            {
+              "year": 2012,
+              "value": 7.9
+            },
+            {
+              "year": 2013,
+              "value": 7.6
+            },
+            {
+              "year": 2014,
+              "value": 6.2
+            },
+            {
+              "year": 2015,
+              "value": 5.4
+            },
+            {
+              "year": 2016,
+              "value": 4.9
+            },
+            {
+              "year": 2017,
+              "value": 4.4
+            },
+            {
+              "year": 2018,
+              "value": 4.1
+            },
+            {
+              "year": 2019,
+              "value": 3.8
+            },
+            {
+              "year": 2020,
+              "value": 4.6
+            },
+            {
+              "year": 2021,
+              "value": 4.6
+            },
+            {
+              "year": 2022,
+              "value": 3.8
+            },
+            {
+              "year": 2023,
+              "value": 4.1
+            },
+            {
+              "year": 2024,
+              "value": 4.3
+            },
+            {
+              "year": 2025,
+              "value": 4.8
+            }
+          ]
+        },
+        "B3": {
+          "name": "Real Average Weekly Earnings",
+          "unit": "£ (2015=100)",
+          "source": "ONS",
+          "api_type": "ons",
+          "series_code": "KAI7",
+          "data": [
+            {
+              "year": 2000,
+              "value": 296
+            },
+            {
+              "year": 2001,
+              "value": 311
+            },
+            {
+              "year": 2002,
+              "value": 323
+            },
+            {
+              "year": 2003,
+              "value": 334
+            },
+            {
+              "year": 2004,
+              "value": 346
+            },
+            {
+              "year": 2005,
+              "value": 360
+            },
+            {
+              "year": 2006,
+              "value": 374
+            },
+            {
+              "year": 2007,
+              "value": 390
+            },
+            {
+              "year": 2008,
+              "value": 405
+            },
+            {
+              "year": 2009,
+              "value": 412
+            },
+            {
+              "year": 2010,
+              "value": 420
+            },
+            {
+              "year": 2011,
+              "value": 427
+            },
+            {
+              "year": 2012,
+              "value": 434
+            },
+            {
+              "year": 2013,
+              "value": 438
+            },
+            {
+              "year": 2014,
+              "value": 443
+            },
+            {
+              "year": 2015,
+              "value": 453
+            },
+            {
+              "year": 2016,
+              "value": 464
+            },
+            {
+              "year": 2017,
+              "value": 474
+            },
+            {
+              "year": 2018,
+              "value": 488
+            },
+            {
+              "year": 2019,
+              "value": 505
+            },
+            {
+              "year": 2020,
+              "value": 516
+            },
+            {
+              "year": 2021,
+              "value": 543
+            },
+            {
+              "year": 2022,
+              "value": 573
+            },
+            {
+              "year": 2023,
+              "value": 614
+            },
+            {
+              "year": 2024,
+              "value": 648
+            },
+            {
+              "year": 2025,
+              "value": 679
+            }
+          ]
+        },
+        "B4": {
+          "name": "Nominal Average Weekly Earnings",
+          "unit": "£",
+          "source": "ONS",
+          "api_type": "ons",
+          "series_code": "KAB9",
+          "data": [
+            {
+              "year": 2000,
+              "value": 313
+            },
+            {
+              "year": 2001,
+              "value": 329
+            },
+            {
+              "year": 2002,
+              "value": 339
+            },
+            {
+              "year": 2003,
+              "value": 350
+            },
+            {
+              "year": 2004,
+              "value": 365
+            },
+            {
+              "year": 2005,
+              "value": 382
+            },
+            {
+              "year": 2006,
+              "value": 400
+            },
+            {
+              "year": 2007,
+              "value": 420
+            },
+            {
+              "year": 2008,
+              "value": 434
+            },
+            {
+              "year": 2009,
+              "value": 434
+            },
+            {
+              "year": 2010,
+              "value": 444
+            },
+            {
+              "year": 2011,
+              "value": 455
+            },
+            {
+              "year": 2012,
+              "value": 461
+            },
+            {
+              "year": 2013,
+              "value": 466
+            },
+            {
+              "year": 2014,
+              "value": 471
+            },
+            {
+              "year": 2015,
+              "value": 482
+            },
+            {
+              "year": 2016,
+              "value": 494
+            },
+            {
+              "year": 2017,
+              "value": 505
+            },
+            {
+              "year": 2018,
+              "value": 520
+            },
+            {
+              "year": 2019,
+              "value": 538
+            },
+            {
+              "year": 2020,
+              "value": 547
+            },
+            {
+              "year": 2021,
+              "value": 580
+            },
+            {
+              "year": 2022,
+              "value": 616
+            },
+            {
+              "year": 2023,
+              "value": 659
+            },
+            {
+              "year": 2024,
+              "value": 694
+            },
+            {
+              "year": 2025,
+              "value": 728
+            }
+          ]
+        },
+        "B5": {
+          "name": "National Living Wage (hourly)",
+          "unit": "£/hr",
+          "source": "GOV.UK",
+          "api_type": "manual",
+          "series_code": null,
+          "data": [
+            {
+              "year": 1999,
+              "value": 3.6
+            },
+            {
+              "year": 2000,
+              "value": 3.7
+            },
+            {
+              "year": 2001,
+              "value": 4.1
+            },
+            {
+              "year": 2002,
+              "value": 4.2
+            },
+            {
+              "year": 2003,
+              "value": 4.5
+            },
+            {
+              "year": 2004,
+              "value": 4.85
+            },
+            {
+              "year": 2005,
+              "value": 5.05
+            },
+            {
+              "year": 2006,
+              "value": 5.35
+            },
+            {
+              "year": 2007,
+              "value": 5.52
+            },
+            {
+              "year": 2008,
+              "value": 5.73
+            },
+            {
+              "year": 2009,
+              "value": 5.8
+            },
+            {
+              "year": 2010,
+              "value": 5.93
+            },
+            {
+              "year": 2011,
+              "value": 6.08
+            },
+            {
+              "year": 2012,
+              "value": 6.19
+            },
+            {
+              "year": 2013,
+              "value": 6.31
+            },
+            {
+              "year": 2014,
+              "value": 6.5
+            },
+            {
+              "year": 2015,
+              "value": 6.7
+            },
+            {
+              "year": 2016,
+              "value": 7.2
+            },
+            {
+              "year": 2017,
+              "value": 7.5
+            },
+            {
+              "year": 2018,
+              "value": 7.83
+            },
+            {
+              "year": 2019,
+              "value": 8.21
+            },
+            {
+              "year": 2020,
+              "value": 8.72
+            },
+            {
+              "year": 2021,
+              "value": 8.91
+            },
+            {
+              "year": 2022,
+              "value": 9.5
+            },
+            {
+              "year": 2023,
+              "value": 10.42
+            },
+            {
+              "year": 2024,
+              "value": 11.44
+            },
+            {
+              "year": 2025,
+              "value": 12.21
+            }
+          ]
+        },
+        "B6": {
+          "name": "Labour Productivity per Hour",
+          "unit": "Index 2019=100",
+          "source": "ONS",
+          "api_type": "ons",
+          "series_code": "LZVB",
+          "data": [
+            {
+              "year": 1975,
+              "value": 45
+            },
+            {
+              "year": 1976,
+              "value": 46.7
+            },
+            {
+              "year": 1977,
+              "value": 47.5
+            },
+            {
+              "year": 1978,
+              "value": 49
+            },
+            {
+              "year": 1979,
+              "value": 50.1
+            },
+            {
+              "year": 1980,
+              "value": 50.2
+            },
+            {
+              "year": 1981,
+              "value": 52.4
+            },
+            {
+              "year": 1982,
+              "value": 54.8
+            },
+            {
+              "year": 1983,
+              "value": 57.7
+            },
+            {
+              "year": 1984,
+              "value": 57.4
+            },
+            {
+              "year": 1985,
+              "value": 59
+            },
+            {
+              "year": 1986,
+              "value": 60.5
+            },
+            {
+              "year": 1987,
+              "value": 62.3
+            },
+            {
+              "year": 1988,
+              "value": 63.3
+            },
+            {
+              "year": 1989,
+              "value": 63.1
+            },
+            {
+              "year": 1990,
+              "value": 63.7
+            },
+            {
+              "year": 1991,
+              "value": 65.7
+            },
+            {
+              "year": 1992,
+              "value": 67.9
+            },
+            {
+              "year": 1993,
+              "value": 70.3
+            },
+            {
+              "year": 1994,
+              "value": 71.5
+            },
+            {
+              "year": 1995,
+              "value": 72.1
+            },
+            {
+              "year": 1996,
+              "value": 73.6
+            },
+            {
+              "year": 1997,
+              "value": 75.3
+            },
+            {
+              "year": 1998,
+              "value": 77.2
+            },
+            {
+              "year": 1999,
+              "value": 78.8
+            },
+            {
+              "year": 2000,
+              "value": 82.3
+            },
+            {
+              "year": 2001,
+              "value": 83.4
+            },
+            {
+              "year": 2002,
+              "value": 84.8
+            },
+            {
+              "year": 2003,
+              "value": 87.1
+            },
+            {
+              "year": 2004,
+              "value": 88.1
+            },
+            {
+              "year": 2005,
+              "value": 89.7
+            },
+            {
+              "year": 2006,
+              "value": 91.2
+            },
+            {
+              "year": 2007,
+              "value": 93
+            },
+            {
+              "year": 2008,
+              "value": 92.7
+            },
+            {
+              "year": 2009,
+              "value": 91.1
+            },
+            {
+              "year": 2010,
+              "value": 92.8
+            },
+            {
+              "year": 2011,
+              "value": 93.3
+            },
+            {
+              "year": 2012,
+              "value": 93
+            },
+            {
+              "year": 2013,
+              "value": 92.7
+            },
+            {
+              "year": 2014,
+              "value": 93.1
+            },
+            {
+              "year": 2015,
+              "value": 93.4
+            },
+            {
+              "year": 2016,
+              "value": 94.3
+            },
+            {
+              "year": 2017,
+              "value": 96.3
+            },
+            {
+              "year": 2018,
+              "value": 96.9
+            },
+            {
+              "year": 2019,
+              "value": 96.7
+            },
+            {
+              "year": 2020,
+              "value": 98.2
+            },
+            {
+              "year": 2021,
+              "value": 99.6
+            },
+            {
+              "year": 2022,
+              "value": 100.4
+            },
+            {
+              "year": 2023,
+              "value": 100
+            },
+            {
+              "year": 2024,
+              "value": 99.2
+            }
+          ]
+        },
+        "B7": {
+          "name": "Gini Coefficient (income)",
+          "unit": "0–1",
+          "source": "ONS",
+          "api_type": "manual",
+          "series_code": null,
+          "data": [
+            {
+              "year": 1977,
+              "value": 0.23
+            },
+            {
+              "year": 1978,
+              "value": 0.23
+            },
+            {
+              "year": 1979,
+              "value": 0.25
+            },
+            {
+              "year": 1980,
+              "value": 0.27
+            },
+            {
+              "year": 1981,
+              "value": 0.28
+            },
+            {
+              "year": 1982,
+              "value": 0.28
+            },
+            {
+              "year": 1983,
+              "value": 0.29
+            },
+            {
+              "year": 1984,
+              "value": 0.3
+            },
+            {
+              "year": 1985,
+              "value": 0.3
+            },
+            {
+              "year": 1986,
+              "value": 0.31
+            },
+            {
+              "year": 1987,
+              "value": 0.32
+            },
+            {
+              "year": 1988,
+              "value": 0.33
+            },
+            {
+              "year": 1989,
+              "value": 0.34
+            },
+            {
+              "year": 1990,
+              "value": 0.34
+            },
+            {
+              "year": 1991,
+              "value": 0.34
+            },
+            {
+              "year": 1992,
+              "value": 0.34
+            },
+            {
+              "year": 1993,
+              "value": 0.34
+            },
+            {
+              "year": 1994,
+              "value": 0.34
+            },
+            {
+              "year": 1995,
+              "value": 0.34
+            },
+            {
+              "year": 1996,
+              "value": 0.35
+            },
+            {
+              "year": 1997,
+              "value": 0.34
+            },
+            {
+              "year": 1998,
+              "value": 0.34
+            },
+            {
+              "year": 1999,
+              "value": 0.35
+            },
+            {
+              "year": 2000,
+              "value": 0.35
+            },
+            {
+              "year": 2001,
+              "value": 0.35
+            },
+            {
+              "year": 2002,
+              "value": 0.35
+            },
+            {
+              "year": 2003,
+              "value": 0.34
+            },
+            {
+              "year": 2004,
+              "value": 0.34
+            },
+            {
+              "year": 2005,
+              "value": 0.35
+            },
+            {
+              "year": 2006,
+              "value": 0.35
+            },
+            {
+              "year": 2007,
+              "value": 0.36
+            },
+            {
+              "year": 2008,
+              "value": 0.36
+            },
+            {
+              "year": 2009,
+              "value": 0.36
+            },
+            {
+              "year": 2010,
+              "value": 0.36
+            },
+            {
+              "year": 2011,
+              "value": 0.35
+            },
+            {
+              "year": 2012,
+              "value": 0.35
+            },
+            {
+              "year": 2013,
+              "value": 0.35
+            },
+            {
+              "year": 2014,
+              "value": 0.36
+            },
+            {
+              "year": 2015,
+              "value": 0.35
+            },
+            {
+              "year": 2016,
+              "value": 0.35
+            },
+            {
+              "year": 2017,
+              "value": 0.35
+            },
+            {
+              "year": 2018,
+              "value": 0.36
+            },
+            {
+              "year": 2019,
+              "value": 0.35
+            },
+            {
+              "year": 2020,
+              "value": 0.35
+            },
+            {
+              "year": 2021,
+              "value": 0.35
+            },
+            {
+              "year": 2022,
+              "value": 0.35
+            },
+            {
+              "year": 2023,
+              "value": 0.34
+            }
+          ]
+        }
+      }
+    }
+  }
+}

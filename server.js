@@ -137,23 +137,27 @@ async function fetchBoE(code) {
 }
 
 const ALL_AUTO = [
-  { id:'A1', type:'boe', code:'IUMABEDR' },
-  { id:'A2', type:'ons', code:'D7G7' },
-  { id:'A3', type:'ons', code:'CZBH' },
-  { id:'A4', type:'boe', code:'LPMVWYX' },
-  { id:'A5', type:'ons', code:'HF6X' },
-  { id:'B1', type:'ons', code:'LF24' },
-  { id:'B2', type:'ons', code:'MGSX' },
-  { id:'B3', type:'ons', code:'KAI7' },
-  { id:'B4', type:'ons', code:'KAB9' },
-  { id:'B6', type:'ons', code:'LZVB' },
-  // C1 UKSAA — ONS HPI has no JSON timeseries, manual Excel download required
-  { id:'D1', type:'ons', code:'IHXW' },
-  { id:'D2', type:'ons', code:'IHYP' },
-  { id:'D3', type:'ons', code:'AA6H' },
-  { id:'D6', type:'ons', code:'J5II' },
-  { id:'F1', type:'ons', code:'UKPOP' },
-  // G1 birth rate — ONS restructured 2023, no JSON timeseries, manual Excel required
+  { id:'A1', cat:'A', type:'boe', code:'IUMABEDR' },
+  { id:'A2', cat:'A', type:'ons', code:'D7G7' },
+  { id:'A3', cat:'A', type:'ons', code:'CZBH' },
+  { id:'A4', cat:'A', type:'boe', code:'LPMVWYX' },
+  { id:'A5', cat:'A', type:'ons', code:'HF6X' },
+  { id:'B1', cat:'B', type:'ons', code:'LF24' },
+  { id:'B2', cat:'B', type:'ons', code:'MGSX' },
+  { id:'B3', cat:'B', type:'ons', code:'KAI7' },
+  { id:'B4', cat:'B', type:'ons', code:'KAB9' },
+  { id:'B6', cat:'B', type:'ons', code:'LZVB' },
+  // C: all Housing metrics are manual (ONS HPI has no JSON timeseries API)
+  { id:'D1', cat:'D', type:'ons', code:'IHXW' },
+  { id:'D2', cat:'D', type:'ons', code:'IHYP' },
+  { id:'D3', cat:'D', type:'ons', code:'AA6H' },
+  { id:'D6', cat:'D', type:'ons', code:'J5II' },
+  // D4, D5 Manufacturing/Services: manual (Blue Book Excel only)
+  // E: all Social Outcomes are manual (DWP/NHS Excel only)
+  { id:'F1', cat:'F', type:'ons', code:'UKPOP' },
+  // F2 Robot density, F3 Automation Index: manual/derived
+  // G1 Birth rate: ONS restructured 2023, JSON endpoint removed — manual Excel
+  // G2 Home educated: DfE manual
 ];
 
 const server = http.createServer(async (req, res) => {
@@ -192,15 +196,8 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/fetchcat') {
     const catFilter = parsed.query.cat;
-    const catMetrics = ALL_AUTO.filter(m => {
-      const metric = [
-        {id:'A1',cat:'A'},{id:'A2',cat:'A'},{id:'A3',cat:'A'},{id:'A4',cat:'A'},{id:'A5',cat:'A'},
-        {id:'B1',cat:'B'},{id:'B2',cat:'B'},{id:'B3',cat:'B'},{id:'B4',cat:'B'},{id:'B6',cat:'B'},
-        {id:'D1',cat:'D'},{id:'D2',cat:'D'},{id:'D3',cat:'D'},{id:'D6',cat:'D'},
-        {id:'F1',cat:'F'},{id:'G1',cat:'G'}
-      ].find(x => x.id === m.id);
-      return metric && metric.cat === catFilter;
-    });
+    // ALL_AUTO already has cat field — filter directly
+    const catMetrics = ALL_AUTO.filter(m => m.cat === catFilter);
     console.log(`\n── Category ${catFilter} fetch: ${catMetrics.length} metrics ──`);
     res.writeHead(200, { 'Content-Type': 'application/json' });
     const results = {};
