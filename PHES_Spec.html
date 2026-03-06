@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project PHES — Product Specification v1.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --ink: #0d1117;
+    --ink2: #1c2333;
+    --surface: #f6f8fa;
+    --border: #d0d7de;
+    --accent: #1a56db;
+    --accent2: #0e9f6e;
+    --accent3: #e3a008;
+    --accent4: #e02424;
+    --accent5: #7e3af2;
+    --muted: #57606a;
+    --tag-bg: #eef2ff;
+    --tag-text: #3730a3;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #fff;
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    background: var(--ink);
+    color: #fff;
+    padding: 80px 60px 70px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: -120px; right: -120px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(26,86,219,0.35) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: 200px;
+    width: 340px; height: 340px;
+    background: radial-gradient(circle, rgba(14,159,110,0.2) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .cover-tag {
+    display: inline-block;
+    background: rgba(26,86,219,0.3);
+    border: 1px solid rgba(26,86,219,0.6);
+    color: #93c5fd;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 28px;
+  }
+  .cover h1 {
+    font-size: 52px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .cover h1 span { color: #60a5fa; }
+  .cover-sub {
+    font-size: 22px;
+    font-weight: 300;
+    color: #94a3b8;
+    margin-bottom: 36px;
+    letter-spacing: -0.01em;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+  .cover-meta-item { font-size: 13px; color: #64748b; }
+  .cover-meta-item strong { color: #cbd5e1; font-weight: 500; display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 0 40px; }
+
+  /* ── TOC ── */
+  .toc {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 40px 60px;
+  }
+  .toc h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 20px; }
+  .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+  .toc-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 500; transition: background 0.15s; }
+  .toc-item:hover { background: var(--border); }
+  .toc-num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); font-weight: 600; min-width: 22px; }
+
+  /* ── SECTIONS ── */
+  .section { padding: 56px 60px; border-bottom: 1px solid var(--border); }
+  .section:last-child { border-bottom: none; }
+
+  .section-header { display: flex; align-items: flex-start; gap: 18px; margin-bottom: 32px; }
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    padding: 4px 10px;
+    border-radius: 6px;
+    margin-top: 6px;
+    white-space: nowrap;
+  }
+  .section-title { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  .section-subtitle { font-size: 15px; color: var(--muted); margin-top: 4px; font-weight: 400; }
+
+  h3 { font-size: 17px; font-weight: 600; margin: 32px 0 12px; color: var(--ink); }
+  h4 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  p { margin-bottom: 14px; color: #24292f; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: #eff6ff;
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .callout.green { border-color: var(--accent2); background: #f0fdf4; }
+  .callout.amber { border-color: var(--accent3); background: #fffbeb; }
+  .callout.purple { border-color: var(--accent5); background: #f5f3ff; }
+  .callout strong { font-weight: 600; }
+
+  /* ── TAGS ── */
+  .tag {
+    display: inline-block;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 2px;
+  }
+  .tag.green { background: #f0fdf4; color: #166534; }
+  .tag.amber { background: #fffbeb; color: #92400e; }
+  .tag.red { background: #fff1f2; color: #9f1239; }
+  .tag.purple { background: #f5f3ff; color: #4c1d95; }
+  .tag.gray { background: #f1f5f9; color: #475569; }
+
+  /* ── UI MOCKUP BLOCKS ── */
+  .mockup {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 24px 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+  }
+  .mockup-bar {
+    background: var(--ink2);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mockup-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .mockup-label { color: #64748b; font-size: 12px; margin-left: 8px; font-family: 'JetBrains Mono', monospace; }
+  .mockup-body { background: #0d1117; padding: 20px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #e2e8f0; line-height: 1.8; }
+  .mockup-body .c-blue { color: #60a5fa; }
+  .mockup-body .c-green { color: #4ade80; }
+  .mockup-body .c-amber { color: #fbbf24; }
+  .mockup-body .c-muted { color: #64748b; }
+  .mockup-body .c-red { color: #f87171; }
+  .mockup-body .c-purple { color: #c084fc; }
+
+  /* ── METRIC TABLE ── */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .metric-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    background: var(--surface);
+  }
+  .metric-card-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .metric-card-value { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .metric-card-source { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── DATA TABLE ── */
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13px; }
+  th { background: var(--surface); font-weight: 600; text-align: left; padding: 10px 14px; border-bottom: 2px solid var(--border); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: #24292f; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8fafc; }
+
+  /* ── PHASE TIMELINE ── */
+  .phases { display: flex; flex-direction: column; gap: 0; margin: 24px 0; }
+  .phase { display: flex; gap: 20px; }
+  .phase-spine { display: flex; flex-direction: column; align-items: center; }
+  .phase-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--accent); flex-shrink: 0; margin-top: 4px; }
+  .phase-line { width: 2px; background: var(--border); flex-grow: 1; margin: 6px 0; }
+  .phase:last-child .phase-line { display: none; }
+  .phase-body { padding-bottom: 28px; flex: 1; }
+  .phase-title { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .phase-meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .phase-desc { font-size: 13px; color: #57606a; }
+
+  /* ── COLOUR LEGEND ── */
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .legend-swatch { width: 20px; height: 14px; border-radius: 3px; }
+
+  /* ── FOOTER ── */
+  .doc-footer {
+    background: var(--ink);
+    color: #475569;
+    padding: 32px 60px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .doc-footer strong { color: #94a3b8; }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     COVER
+══════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-tag">Product Specification · v1.0 · Draft</div>
+  <h1>Project <span>PHES</span></h1>
+  <div class="cover-sub">Project Human Economic Synthesis</div>
+  <p style="color:#94a3b8;max-width:560px;margin-bottom:40px;font-size:15px;line-height:1.7;">
+    An interactive data platform visualising 50 years of UK economic and social reality — letting users explore, compare, and extrapolate what actually happened, not what models predicted.
+  </p>
+  <div class="cover-meta">
+    <div class="cover-meta-item"><strong>Version</strong>1.0 — Concept Spec</div>
+    <div class="cover-meta-item"><strong>Status</strong>Draft for Review</div>
+    <div class="cover-meta-item"><strong>Scope</strong>UK · 1975 – 2025+</div>
+    <div class="cover-meta-item"><strong>Data Sources</strong>ONS, BoE, HMRC, IFR</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TOC
+══════════════════════════════════════════════ -->
+<div class="toc">
+  <h2>Contents</h2>
+  <div class="toc-grid">
+    <a href="#s1" class="toc-item"><span class="toc-num">01</span> Vision &amp; Goals</a>
+    <a href="#s2" class="toc-item"><span class="toc-num">02</span> Data Architecture</a>
+    <a href="#s3" class="toc-item"><span class="toc-num">03</span> UI Layout &amp; Structure</a>
+    <a href="#s4" class="toc-item"><span class="toc-num">04</span> The UK Map Component</a>
+    <a href="#s5" class="toc-item"><span class="toc-num">05</span> The Slider Console</a>
+    <a href="#s6" class="toc-item"><span class="toc-num">06</span> Automation Engine</a>
+    <a href="#s7" class="toc-item"><span class="toc-num">07</span> Ticker Ribbon</a>
+    <a href="#s8" class="toc-item"><span class="toc-num">08</span> Interaction Model</a>
+    <a href="#s9" class="toc-item"><span class="toc-num">09</span> Visual Design Language</a>
+    <a href="#s10" class="toc-item"><span class="toc-num">10</span> Data Sources</a>
+    <a href="#s11" class="toc-item"><span class="toc-num">11</span> Build Roadmap</a>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S1 — VISION
+══════════════════════════════════════════════ -->
+<div class="section" id="s1">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">01</div>
+      <div>
+        <div class="section-title">Vision &amp; Goals</div>
+        <div class="section-subtitle">What PHES is and why it matters</div>
+      </div>
+    </div>
+
+    <p>PHES is an open-ended empirical exploration tool. It does <strong>not</strong> impose economic theory on data — it presents 50 years of real UK outcomes and invites users to discover relationships for themselves.</p>
+
+    <div class="callout purple">
+      <strong>Core Philosophy:</strong> Standard economic models have consistently failed to predict UK outcomes — especially post-2008. PHES uses actual correlations found in historical data, not theoretical ones. The data is the model.
+    </div>
+
+    <h3>Primary Goals</h3>
+    <table>
+      <tr><th>Goal</th><th>Description</th></tr>
+      <tr><td><strong>Historical Exploration</strong></td><td>Allow users to scrub through 1975–2025, seeing all metrics update to their real values for that year.</td></tr>
+      <tr><td><strong>Correlation Discovery</strong></td><td>When a user adjusts one metric, other metrics respond based on empirically-derived historical relationships.</td></tr>
+      <tr><td><strong>Automation Projection</strong></td><td>Extend the dataset into the future by extrapolating what happens when AI automation accelerates beyond historical precedent.</td></tr>
+      <tr><td><strong>Regional Granularity</strong></td><td>Show the UK not as a single number but as 12 distinct regions with different experiences of every metric.</td></tr>
+      <tr><td><strong>Accessible Insight</strong></td><td>No economics degree required. The UI should be as intuitive as a mixing desk.</td></tr>
+    </table>
+
+    <h3>Non-Goals</h3>
+    <p>PHES is explicitly <em>not</em> a policy recommendation engine, a forecasting tool, or a platform for pushing any particular economic narrative. It surfaces data; users draw conclusions.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S2 — DATA ARCHITECTURE
+══════════════════════════════════════════════ -->
+<div class="section" id="s2">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">02</div>
+      <div>
+        <div class="section-title">Data Architecture</div>
+        <div class="section-subtitle">All 33 metrics across 6 categories</div>
+      </div>
+    </div>
+
+    <div class="callout">
+      All metrics are annual unless otherwise noted. All sourced from public UK institutions: ONS, Bank of England, HMRC, DLUHC, IFR, and WHO. Time range: <strong>1975 – 2025</strong> where available.
+    </div>
+
+    <h3>Category A — Monetary &amp; Fiscal Policy</h3>
+    <span class="tag">6 metrics</span> <span class="tag gray">Source: BoE, HMT, ONS</span>
+    <table>
+      <tr><th>Metric</th><th>Unit</th><th>Notes</th></tr>
+      <tr><td>Bank of England Base Rate</td><td>%</td><td>Monthly data, annual average</td></tr>
+      <tr><td>CPI Inflation</td><td>% YoY</td><td>Pre-1988: RPI proxy</td></tr>
+      <tr><td>RPI Inflation</td><td>% YoY</td><td>Diverges from CPI post-2010 — keep both</td></tr>
+      <tr><td>M3 Money Supply Growth</td><td>% YoY</td><td>Broad money — more meaningful than M2 for UK</td></tr>
+      <tr><td>Government Debt as % GDP</td><td>%</td><td>Cyclically adjusted where possible</td></tr>
+      <tr><td>Quantitative Easing (Cumulative)</td><td>£ billions</td><td>2009 onwards; BoE Asset Purchase Facility</td></tr>
+    </table>
+
+    <h3>Category B — Labour Market</h3>
+    <span class="tag">7 metrics</span> <span class="tag gray">Source: ONS LFS, ASHE</span>
+    <table>
+      <tr><th>Metric</th><th>Unit</th><th>Notes</th></tr>
+      <tr><td>Employment Rate</td><td>% of working-age</td><td>16–64 age band</td></tr>
+      <tr><td>Unemployment Rate</td><td>% ILO definition</td><td>ILO standard for international comparability</td></tr>
+      <tr><td>Real Average Weekly Earnings</td><td>£ (2015 prices)</td><td>Inflation-adjusted — the true living standard metric</td></tr>
+      <tr><td>Nominal Average Weekly Earnings</td><td>£</td><td>Raw figure for comparison</td></tr>
+      <tr><td>Minimum Wage (vs. Average Wage)</td><td>% of median</td><td>Shows wage floor relative to centre</td></tr>
+      <tr><td>Productivity per Hour Worked</td><td>Index (2019=100)</td><td>The "UK productivity puzzle" is visible here</td></tr>
+      <tr><td>Gini Coefficient</td><td>0–1 scale</td><td>Income inequality — rises consistently post-1979</td></tr>
+    </table>
+
+    <h3>Category C — Housing</h3>
+    <span class="tag">6 metrics</span> <span class="tag gray">Source: ONS, DLUHC, Halifax</span>
+    <table>
+      <tr><th>Metric</th><th>Unit</th><th>Notes</th></tr>
+      <tr><td>Median House Price</td><td>£</td><td>UK-wide and by region</td></tr>
+      <tr><td>House Price to Earnings Ratio</td><td>× multiple</td><td>The defining UK story — 3.5× in 1975, 9×+ by 2022</td></tr>
+      <tr><td>Homeownership Rate</td><td>%</td><td>Peaked ~1990, in structural decline since</td></tr>
+      <tr><td>Private Renting Rate</td><td>%</td><td>Inverse of homeownership trend</td></tr>
+      <tr><td>Social Housing Stock</td><td>Millions of units</td><td>Right-to-buy impact clearly visible</td></tr>
+      <tr><td>Annual New Housing Starts</td><td>Thousands</td><td>Supply-side constraint metric</td></tr>
+    </table>
+
+    <h3>Category D — GDP &amp; Trade</h3>
+    <span class="tag">6 metrics</span> <span class="tag gray">Source: ONS, OBR</span>
+    <table>
+      <tr><th>Metric</th><th>Unit</th><th>Notes</th></tr>
+      <tr><td>Real GDP (Per Capita)</td><td>£ (2019 prices)</td><td>Per capita is more honest than headline GDP</td></tr>
+      <tr><td>GDP Growth Rate</td><td>% YoY</td><td>Annual; recessions clearly visible</td></tr>
+      <tr><td>Current Account Balance</td><td>% of GDP</td><td>UK structural deficit — rarely discussed</td></tr>
+      <tr><td>Manufacturing as % GDP</td><td>%</td><td>Deindustrialisation clearly visible 1975–1990</td></tr>
+      <tr><td>Services as % GDP</td><td>%</td><td>Inverse of above</td></tr>
+      <tr><td>Government Deficit / Surplus</td><td>% of GDP</td><td>Fiscal stance year by year</td></tr>
+    </table>
+
+    <h3>Category E — Social Outcomes</h3>
+    <span class="tag">5 metrics</span> <span class="tag gray">Source: ONS, NHS, DWP</span>
+    <table>
+      <tr><th>Metric</th><th>Unit</th><th>Notes</th></tr>
+      <tr><td>Life Expectancy at Birth</td><td>Years</td><td>Male and female lines; stagnation post-2010 striking</td></tr>
+      <tr><td>Relative Poverty Rate</td><td>% households</td><td>60% of median income threshold</td></tr>
+      <tr><td>Child Poverty Rate</td><td>% of children</td><td>After housing costs measure</td></tr>
+      <tr><td>NHS Waiting Times</td><td>Median weeks</td><td>Elective care; post-2020 crisis clearly visible</td></tr>
+      <tr><td>Government Social Care Spend</td><td>£bn (real)</td><td>Includes NHS + adult social care combined</td></tr>
+    </table>
+
+    <h3>Category F — Population &amp; Automation</h3>
+    <span class="tag">3 metrics</span> <span class="tag gray">Source: ONS, IFR</span>
+    <table>
+      <tr><th>Metric</th><th>Unit</th><th>Notes</th></tr>
+      <tr><td>Total UK Population</td><td>Millions</td><td>Reframes all per-capita calculations</td></tr>
+      <tr><td>Robot Density</td><td>Robots per 10k workers</td><td>IFR data; UK notably low vs Germany/Japan</td></tr>
+      <tr><td>Automation Index (composite)</td><td>0–100 index</td><td>Derived: robot density + routine job share + capex ratio. <strong>Extendable into future projections.</strong></td></tr>
+    </table>
+
+    <div class="callout green">
+      <strong>Total: 33 metrics</strong> across 6 categories — all annually time-stamped, all regionally disaggregated where ONS data permits.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S3 — UI LAYOUT
+══════════════════════════════════════════════ -->
+<div class="section" id="s3">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">03</div>
+      <div>
+        <div class="section-title">UI Layout &amp; Structure</div>
+        <div class="section-subtitle">Three-zone architecture from top to bottom</div>
+      </div>
+    </div>
+
+    <div class="mockup">
+      <div class="mockup-bar">
+        <div class="mockup-dot" style="background:#ef4444"></div>
+        <div class="mockup-dot" style="background:#f59e0b"></div>
+        <div class="mockup-dot" style="background:#22c55e"></div>
+        <span class="mockup-label">PHES · Project Human Economic Synthesis</span>
+      </div>
+      <div class="mockup-body">
+<span class="c-muted">┌──────────────────────────────────────────────────────────────┐</span>
+<span class="c-amber">│  ZONE 1 · TICKER RIBBON                                      │</span>
+<span class="c-muted">│  [Unemployment: 4.2%] [Automation: 12] [Rate: 5.25%] ...    │</span>
+<span class="c-muted">├──────────────────────────────────────────────────────────────┤</span>
+<span class="c-blue">│  ZONE 2 · UK MAP VISUALISATION                               │</span>
+<span class="c-blue">│                                                              │</span>
+<span class="c-blue">│     [SVG choropleth of UK — 12 regions colour-coded]         │</span>
+<span class="c-blue">│     [Layer selector: Employment / Health / Housing / ...]    │</span>
+<span class="c-blue">│     [Hover tooltip with regional breakdown]                  │</span>
+<span class="c-blue">│                                                              │</span>
+<span class="c-muted">├──────────────────────────────────────────────────────────────┤</span>
+<span class="c-green">│  ZONE 3 · SLIDER CONSOLE                                     │</span>
+<span class="c-green">│                                                              │</span>
+<span class="c-green">│  [Tab: Monetary] [Tab: Labour] [Tab: Housing] [Tab: GDP]     │</span>
+<span class="c-green">│  [Tab: Social] [Tab: Automation ★]                           │</span>
+<span class="c-green">│                                                              │</span>
+<span class="c-green">│  ┊Rate┊  ┊CPI┊  ┊M3 ┊  ┊Debt┊  ┊QE ┊  ┊Def ┊             │</span>
+<span class="c-green">│   ─●─    ─●─    ─●─    ─●─    ─●─    ─●─                   │</span>
+<span class="c-green">│  [vertical sliders — analogue console aesthetic]             │</span>
+<span class="c-green">│                                                              │</span>
+<span class="c-muted">└──────────────────────────────────────────────────────────────┘</span>
+      </div>
+    </div>
+
+    <h3>Zone Responsibilities</h3>
+    <table>
+      <tr><th>Zone</th><th>Purpose</th><th>Interaction</th></tr>
+      <tr><td><strong>Zone 1 — Ribbon</strong></td><td>Always-visible pulse of the 5 key headline numbers</td><td>Read-only; updates in real-time as sliders move</td></tr>
+      <tr><td><strong>Zone 2 — Map</strong></td><td>Spatial distribution of the selected metric across UK regions</td><td>Hover for region tooltip; click to lock a region; layer selector changes metric displayed</td></tr>
+      <tr><td><strong>Zone 3 — Console</strong></td><td>The primary interaction surface — all 33 sliders organised in category tabs</td><td>Drag sliders vertically; linked sliders respond based on historical correlations</td></tr>
+    </table>
+
+    <div class="callout amber">
+      <strong>Responsive breakpoints:</strong> On desktop (1200px+), Map and Console sit side-by-side. On tablet (768–1199px), they stack vertically. On mobile (&lt;768px), the map collapses to a simplified tile view and sliders become horizontal.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S4 — MAP
+══════════════════════════════════════════════ -->
+<div class="section" id="s4">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">04</div>
+      <div>
+        <div class="section-title">The UK Map Component</div>
+        <div class="section-subtitle">Regional SVG choropleth with live data overlay</div>
+      </div>
+    </div>
+
+    <h3>Regions</h3>
+    <p>The map renders 12 ONS statistical regions as an SVG choropleth. Each region is an independently addressable polygon.</p>
+
+    <div class="metric-grid">
+      <div class="metric-card"><div class="metric-card-label">R01</div><div class="metric-card-value">North East</div></div>
+      <div class="metric-card"><div class="metric-card-label">R02</div><div class="metric-card-value">North West</div></div>
+      <div class="metric-card"><div class="metric-card-label">R03</div><div class="metric-card-value">Yorkshire &amp; Humber</div></div>
+      <div class="metric-card"><div class="metric-card-label">R04</div><div class="metric-card-value">East Midlands</div></div>
+      <div class="metric-card"><div class="metric-card-label">R05</div><div class="metric-card-value">West Midlands</div></div>
+      <div class="metric-card"><div class="metric-card-label">R06</div><div class="metric-card-value">East of England</div></div>
+      <div class="metric-card"><div class="metric-card-label">R07</div><div class="metric-card-value">London</div></div>
+      <div class="metric-card"><div class="metric-card-label">R08</div><div class="metric-card-value">South East</div></div>
+      <div class="metric-card"><div class="metric-card-label">R09</div><div class="metric-card-value">South West</div></div>
+      <div class="metric-card"><div class="metric-card-label">R10</div><div class="metric-card-value">Wales</div></div>
+      <div class="metric-card"><div class="metric-card-label">R11</div><div class="metric-card-value">Scotland</div></div>
+      <div class="metric-card"><div class="metric-card-label">R12</div><div class="metric-card-value">Northern Ireland</div></div>
+    </div>
+
+    <h3>Colour Layers</h3>
+    <p>A layer selector above the map lets users choose which metric paints the regional colours. Each layer uses a purpose-designed colour scale:</p>
+
+    <table>
+      <tr><th>Layer</th><th>Colour Scale</th><th>Low → High</th></tr>
+      <tr><td>Employment Rate</td><td>Diverging blue-red</td><td>Deep red (high unemployment) → deep blue (full employment)</td></tr>
+      <tr><td>Life Expectancy</td><td>Sequential green</td><td>Light mint → deep forest green</td></tr>
+      <tr><td>House Price / Earnings</td><td>Sequential orange</td><td>Pale yellow → burnt amber (affordability crisis)</td></tr>
+      <tr><td>GDP per Capita</td><td>Sequential purple</td><td>Light lavender → deep violet</td></tr>
+      <tr><td>Child Poverty</td><td>Sequential red</td><td>Pale rose → deep crimson</td></tr>
+      <tr><td>Automation Index</td><td>Sequential teal</td><td>Light sky → deep teal (automation penetration)</td></tr>
+    </table>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-swatch" style="background:#bfdbfe"></div> Low</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#60a5fa"></div> Below avg</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#2563eb"></div> Average</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#1e40af"></div> Above avg</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#1e3a8a"></div> High</div>
+      <span style="font-size:12px;color:#57606a;align-self:center;margin-left:8px">(illustrative — Employment layer)</span>
+    </div>
+
+    <h3>Region Tooltip</h3>
+    <p>Hovering a region triggers a floating card showing:</p>
+    <ul style="padding-left:24px;font-size:14px;color:#24292f;line-height:2">
+      <li>Region name + current year</li>
+      <li>Value of the active layer metric</li>
+      <li>UK average for comparison</li>
+      <li>Rank among 12 regions (e.g. "3rd highest")</li>
+      <li>Small sparkline of that region's 50-year trend for the metric</li>
+    </ul>
+
+    <h3>Time Controls</h3>
+    <p>Above the map sits a timeline scrubber — a horizontal slider spanning 1975 to 2025+. Dragging it updates the entire app: map colours, slider positions, and ticker ribbon all reflect that year's actual data. A play button animates through the years at adjustable speed.</p>
+
+    <div class="callout">
+      <strong>Future Territory (2026+):</strong> When the timeline enters projected years, the map gains a subtle grain/noise texture to visually signal that values are extrapolated, not historical fact.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S5 — SLIDER CONSOLE
+══════════════════════════════════════════════ -->
+<div class="section" id="s5">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">05</div>
+      <div>
+        <div class="section-title">The Slider Console</div>
+        <div class="section-subtitle">Analogue mixing desk aesthetic — tactile, readable, reactive</div>
+      </div>
+    </div>
+
+    <div class="callout purple">
+      <strong>Design Reference:</strong> A classic SSL recording console or vintage synthesiser patch panel. Dark brushed-metal background, individual channel strips, vertical faders with LED-style value readouts, colour-coded by category. Feels like you are <em>operating</em> the economy.
+    </div>
+
+    <h3>Visual Design of Each Slider Channel</h3>
+    <div class="mockup">
+      <div class="mockup-bar">
+        <div class="mockup-dot" style="background:#4b5563"></div>
+        <div class="mockup-dot" style="background:#4b5563"></div>
+        <div class="mockup-dot" style="background:#4b5563"></div>
+        <span class="mockup-label">Slider Channel — single metric strip</span>
+      </div>
+      <div class="mockup-body">
+<span class="c-muted">  ┌──────────┐</span>
+<span class="c-amber">  │  RATE    │</span>   ← Metric abbreviation (top label)
+<span class="c-muted">  │          │</span>
+<span class="c-muted">  │  ╔════╗  │</span>
+<span class="c-muted">  │  ║ 15 ║  │</span>   ← LED readout: current value
+<span class="c-muted">  │  ║  % ║  │</span>   ← Unit
+<span class="c-muted">  │  ╚════╝  │</span>
+<span class="c-muted">  │    │     │</span>
+<span class="c-muted">  │   ─┼─    │</span>
+<span class="c-muted">  │    │     │</span>   ← Fader track (vertical)
+<span class="c-green">  │   [●]    │</span>   ← Fader handle (draggable)
+<span class="c-muted">  │    │     │</span>
+<span class="c-muted">  │    │     │</span>
+<span class="c-muted">  │  ──┼──   │</span>   ← Zero / reference line
+<span class="c-muted">  │    │     │</span>
+<span class="c-red">  │   [●]    │</span>   ← Historical anchor (ghost marker)
+<span class="c-muted">  │          │</span>
+<span class="c-muted">  │  [LOCK]  │</span>   ← Lock button: freeze this slider
+<span class="c-muted">  │  [RESET] │</span>   ← Reset to historical value
+<span class="c-muted">  └──────────┘</span>
+      </div>
+    </div>
+
+    <h3>Tab Structure</h3>
+    <table>
+      <tr><th>Tab</th><th>Colour</th><th>Sliders</th><th>Count</th></tr>
+      <tr><td><strong>Monetary</strong></td><td><span class="tag">Blue</span></td><td>Base Rate, CPI, RPI, M3, Debt, QE</td><td>6</td></tr>
+      <tr><td><strong>Labour</strong></td><td><span class="tag green">Green</span></td><td>Employment, Unemployment, Real Earnings, Nominal Earnings, Min Wage %, Productivity, Gini</td><td>7</td></tr>
+      <tr><td><strong>Housing</strong></td><td><span class="tag amber">Amber</span></td><td>Median Price, P/E Ratio, Ownership %, Renting %, Social Stock, New Starts</td><td>6</td></tr>
+      <tr><td><strong>GDP &amp; Trade</strong></td><td><span class="tag purple">Purple</span></td><td>GDP/Capita, GDP Growth, Current Account, Manufacturing %, Services %, Deficit</td><td>6</td></tr>
+      <tr><td><strong>Social</strong></td><td><span class="tag red">Red</span></td><td>Life Expectancy, Poverty Rate, Child Poverty, NHS Waiting, Social Care Spend</td><td>5</td></tr>
+      <tr><td><strong>Automation ★</strong></td><td><span class="tag gray">Teal</span></td><td>Population, Robot Density, Automation Index</td><td>3</td></tr>
+    </table>
+
+    <h3>Slider Behaviour Rules</h3>
+    <p>Each slider has three states:</p>
+    <ul style="padding-left:24px;font-size:14px;line-height:2.2;color:#24292f">
+      <li><strong>Historical Mode</strong> — slider is at its real data value for the current timeline year. Moving it enters "what-if" mode.</li>
+      <li><strong>What-if Mode</strong> — user has adjusted the slider away from historical reality. A ghost marker shows where history actually was. Correlated sliders shift based on empirical coefficients. A banner reads: <em>"Deviating from historical data."</em></li>
+      <li><strong>Locked Mode</strong> — slider is frozen; will not respond to cascading changes from other sliders. Useful for "what if interest rates stayed at X while everything else changed?"</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S6 — AUTOMATION ENGINE
+══════════════════════════════════════════════ -->
+<div class="section" id="s6">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">06</div>
+      <div>
+        <div class="section-title">The Automation Engine</div>
+        <div class="section-subtitle">Empirical extrapolation beyond the historical record</div>
+      </div>
+    </div>
+
+    <p>The Automation tab is the forward-looking heart of PHES. It allows users to push the Automation Index beyond anything in the historical dataset and observe how other metrics respond — extrapolated from the correlations found in 50 years of real data.</p>
+
+    <h3>The Automation Index (Composite Metric)</h3>
+    <table>
+      <tr><th>Component</th><th>Weight</th><th>Source</th></tr>
+      <tr><td>Robot Density (robots per 10k workers)</td><td>40%</td><td>IFR annual survey</td></tr>
+      <tr><td>Routine Job Share (% of workforce in automatable roles, inverted)</td><td>35%</td><td>ONS SOC classifications</td></tr>
+      <tr><td>Business Capital Investment as % GDP</td><td>25%</td><td>ONS national accounts</td></tr>
+    </table>
+
+    <p>The Index runs 0–100. Historical UK range: approximately <strong>8–22</strong> (1975–2025). Values above 22 are forward projections. The slider is designed to go to 100 to allow extreme scenario modelling.</p>
+
+    <h3>Cascading Effects Model</h3>
+    <p>When Automation Index is raised, the following metrics respond via regression-derived coefficients from historical data:</p>
+
+    <div class="mockup">
+      <div class="mockup-bar">
+        <div class="mockup-dot" style="background:#4b5563"></div>
+        <span class="mockup-label">Cascade logic — simplified</span>
+      </div>
+      <div class="mockup-body">
+<span class="c-purple">Automation Index ↑ by Δ</span>
+<span class="c-muted">│</span>
+<span class="c-muted">├── </span><span class="c-red">Unemployment Rate</span><span class="c-muted">        → +β₁·Δ  (historically: ~+0.3% per index point lag 2yr)</span>
+<span class="c-muted">├── </span><span class="c-blue">Productivity per Hour</span><span class="c-muted">    → +β₂·Δ  (historically: ~+0.8% per index point)</span>
+<span class="c-muted">├── </span><span class="c-amber">Real Average Earnings</span><span class="c-muted">    → ±β₃·Δ  (diverges: high earners ↑, routine workers ↓)</span>
+<span class="c-muted">├── </span><span class="c-green">Gini Coefficient</span><span class="c-muted">         → +β₄·Δ  (inequality rises)</span>
+<span class="c-muted">├── </span><span class="c-blue">GDP Growth</span><span class="c-muted">               → +β₅·Δ  (short-term boost)</span>
+<span class="c-muted">├── </span><span class="c-red">Social Care Spend</span><span class="c-muted">        → +β₆·Δ  (more people need support)</span>
+<span class="c-muted">└── </span><span class="c-red">Child Poverty Rate</span><span class="c-muted">       → +β₇·Δ  (lags unemployment by ~3yr)</span>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <strong>Methodology note:</strong> All β coefficients are derived from Pearson/Spearman correlations calculated from the actual 1975–2025 UK dataset. When extrapolating beyond historical bounds, coefficients are dampened to avoid absurd projections. A confidence band (shaded) widens as the index moves further from historical range.
+    </div>
+
+    <h3>Scenario Presets</h3>
+    <p>The Automation tab includes four preset scenario buttons that set the index and configure related assumptions:</p>
+    <table>
+      <tr><th>Scenario</th><th>Index</th><th>Description</th></tr>
+      <tr><td>🔵 Slow Transition</td><td>30</td><td>Automation accelerates at the pace of 1980s deindustrialisation</td></tr>
+      <tr><td>🟡 Moderate Disruption</td><td>50</td><td>Comparable to the pace of mobile internet adoption</td></tr>
+      <tr><td>🔴 Rapid Displacement</td><td>75</td><td>White-collar and routine knowledge work heavily automated</td></tr>
+      <tr><td>⚫ Singularity Threshold</td><td>95</td><td>Extreme scenario — most occupational categories affected</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S7 — TICKER RIBBON
+══════════════════════════════════════════════ -->
+<div class="section" id="s7">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">07</div>
+      <div>
+        <div class="section-title">Ticker Ribbon</div>
+        <div class="section-subtitle">Always-on headline metrics — the app's pulse</div>
+      </div>
+    </div>
+
+    <p>A horizontally scrolling ribbon fixed to the top of the viewport. Dark background (near-black), monospaced font, colour-coded values. Updates in real-time as any slider moves or the timeline scrubs.</p>
+
+    <div class="mockup">
+      <div class="mockup-bar">
+        <div class="mockup-dot" style="background:#4b5563"></div>
+        <span class="mockup-label">Ticker ribbon — live preview</span>
+      </div>
+      <div class="mockup-body" style="font-size:13px;">
+<span class="c-muted">PHES · 1989 · </span><span class="c-red">⚠ WHAT-IF MODE</span><span class="c-muted"> ·· </span><span class="c-amber">UNEMPLOYMENT</span> <span class="c-blue">7.2%</span><span class="c-muted"> ▲+0.4 ·· </span><span class="c-amber">AUTOMATION</span> <span class="c-blue">11</span><span class="c-muted"> ·· </span><span class="c-amber">BASE RATE</span> <span class="c-blue">14.88%</span><span class="c-muted"> ·· </span><span class="c-amber">CPI</span> <span class="c-blue">7.8%</span><span class="c-muted"> ▲+0.1 ·· </span><span class="c-amber">GDP GROWTH</span> <span class="c-green">+2.2%</span><span class="c-muted"> ·· </span><span class="c-amber">HOUSE P/E</span> <span class="c-red">4.6×</span><span class="c-muted"> ·· </span><span class="c-amber">LIFE EXP</span> <span class="c-green">75.3yr</span><span class="c-muted"> ·· ··</span>
+      </div>
+    </div>
+
+    <h3>Ribbon Contents (in scroll order)</h3>
+    <table>
+      <tr><th>#</th><th>Label</th><th>Metric</th><th>Colour when high</th></tr>
+      <tr><td>1</td><td>UNEMPLOYMENT</td><td>ILO unemployment rate</td><td>Red</td></tr>
+      <tr><td>2</td><td>AUTOMATION</td><td>Automation Index (0–100)</td><td>Amber</td></tr>
+      <tr><td>3</td><td>BASE RATE</td><td>BoE base interest rate</td><td>Blue</td></tr>
+      <tr><td>4</td><td>CPI</td><td>CPI inflation</td><td>Amber</td></tr>
+      <tr><td>5</td><td>GDP GROWTH</td><td>Real GDP YoY %</td><td>Green (positive), Red (negative)</td></tr>
+      <tr><td>6</td><td>HOUSE P/E</td><td>House price to earnings multiple</td><td>Red (above 5×)</td></tr>
+      <tr><td>7</td><td>LIFE EXP</td><td>Life expectancy (years)</td><td>Green</td></tr>
+      <tr><td>8</td><td>REAL WAGES</td><td>Real average weekly earnings £</td><td>Green</td></tr>
+    </table>
+
+    <p>Each value shows a delta indicator (▲ / ▼) when in what-if mode, reflecting deviation from historical reality.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S8 — INTERACTION MODEL
+══════════════════════════════════════════════ -->
+<div class="section" id="s8">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">08</div>
+      <div>
+        <div class="section-title">Interaction Model</div>
+        <div class="section-subtitle">How user actions propagate through the system</div>
+      </div>
+    </div>
+
+    <h3>Mode 1 — Historical Playback</h3>
+    <p>The timeline scrubber is the primary control. Dragging left/right sets the year. All sliders animate to their real historical values. The map repaints. The ribbon updates. No correlations are applied — this is raw data.</p>
+
+    <h3>Mode 2 — What-If Adjustment</h3>
+    <p>User drags any slider away from its historical position. The system enters "What-if" mode. Correlated metrics cascade based on historical β coefficients. Ghost markers appear on adjusted sliders showing where reality was. A "Restore History" button resets all adjustments.</p>
+
+    <h3>Mode 3 — Automation Projection</h3>
+    <p>User pushes Automation Index above 22 (the historical ceiling). Timeline enters "Projected" years. Map gains a projection texture. Confidence bands appear on affected sliders. All extrapolated values are clearly labelled as projections.</p>
+
+    <h3>State Management Rules</h3>
+    <table>
+      <tr><th>Action</th><th>Effect</th></tr>
+      <tr><td>Scrub timeline</td><td>All unlocked sliders → historical values; what-if adjustments cleared</td></tr>
+      <tr><td>Move slider</td><td>Enter what-if mode; cascade to correlated metrics; ticker updates</td></tr>
+      <tr><td>Lock slider</td><td>Slider frozen; will not respond to cascades; maintains user-set value</td></tr>
+      <tr><td>Reset slider</td><td>Single slider → returns to historical value; cascade reverses</td></tr>
+      <tr><td>Restore History</td><td>All sliders → historical values; what-if mode exits</td></tr>
+      <tr><td>Change map layer</td><td>Map repaints only; sliders unaffected</td></tr>
+      <tr><td>Hover region</td><td>Tooltip appears with regional data; sliders unaffected</td></tr>
+    </table>
+
+    <div class="callout green">
+      <strong>Share State:</strong> The app URL encodes all slider positions and the current year, so a specific "what-if" scenario can be shared via link.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S9 — VISUAL DESIGN
+══════════════════════════════════════════════ -->
+<div class="section" id="s9">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">09</div>
+      <div>
+        <div class="section-title">Visual Design Language</div>
+        <div class="section-subtitle">Dark, authoritative, analogue-industrial aesthetic</div>
+      </div>
+    </div>
+
+    <h3>Colour Palette</h3>
+    <div class="metric-grid">
+      <div class="metric-card" style="background:#0d1117;border-color:#30363d"><div class="metric-card-label" style="color:#8b949e">Background</div><div class="metric-card-value" style="color:#e2e8f0">#0D1117</div></div>
+      <div class="metric-card" style="background:#161b22;border-color:#30363d"><div class="metric-card-label" style="color:#8b949e">Surface</div><div class="metric-card-value" style="color:#e2e8f0">#161B22</div></div>
+      <div class="metric-card" style="background:#1c2333;border-color:#30363d"><div class="metric-card-label" style="color:#8b949e">Panel</div><div class="metric-card-value" style="color:#e2e8f0">#1C2333</div></div>
+      <div class="metric-card" style="background:#1a56db"><div class="metric-card-label" style="color:#bfdbfe">Monetary</div><div class="metric-card-value" style="color:#fff">#1A56DB</div></div>
+      <div class="metric-card" style="background:#0e9f6e"><div class="metric-card-label" style="color:#d1fae5">Labour</div><div class="metric-card-value" style="color:#fff">#0E9F6E</div></div>
+      <div class="metric-card" style="background:#e3a008"><div class="metric-card-label" style="color:#fef3c7">Housing</div><div class="metric-card-value" style="color:#fff">#E3A008</div></div>
+      <div class="metric-card" style="background:#7e3af2"><div class="metric-card-label" style="color:#ede9fe">GDP/Trade</div><div class="metric-card-value" style="color:#fff">#7E3AF2</div></div>
+      <div class="metric-card" style="background:#e02424"><div class="metric-card-label" style="color:#fee2e2">Social</div><div class="metric-card-value" style="color:#fff">#E02424</div></div>
+      <div class="metric-card" style="background:#0694a2"><div class="metric-card-label" style="color:#e0f2fe">Automation</div><div class="metric-card-value" style="color:#fff">#0694A2</div></div>
+    </div>
+
+    <h3>Typography</h3>
+    <table>
+      <tr><th>Use</th><th>Font</th><th>Weight</th><th>Size</th></tr>
+      <tr><td>App title / H1</td><td>Inter or Space Grotesk</td><td>900 Black</td><td>32–48px</td></tr>
+      <tr><td>Section headings</td><td>Inter</td><td>700 Bold</td><td>18–22px</td></tr>
+      <tr><td>Slider labels</td><td>Inter</td><td>600 SemiBold</td><td>11px uppercase</td></tr>
+      <tr><td>Ticker ribbon values</td><td>JetBrains Mono / IBM Plex Mono</td><td>600</td><td>13px</td></tr>
+      <tr><td>LED readouts on sliders</td><td>DS-Digital / Seven Segment font</td><td>Regular</td><td>16px</td></tr>
+      <tr><td>Body / tooltips</td><td>Inter</td><td>400 Regular</td><td>13–14px</td></tr>
+    </table>
+
+    <h3>Motion Design</h3>
+    <ul style="padding-left:24px;font-size:14px;line-height:2.2;color:#24292f">
+      <li>Slider cascade animations: <strong>150ms ease-out</strong> — fast enough to feel reactive, slow enough to be readable</li>
+      <li>Map region repaints: <strong>300ms interpolated colour transition</strong></li>
+      <li>Ticker values: number counter animation on change (<strong>400ms</strong>)</li>
+      <li>Timeline playback: <strong>800ms per year</strong> default, user-adjustable 200ms–2000ms</li>
+      <li>What-if mode entry: subtle red border pulse on the console header</li>
+    </ul>
+
+    <h3>Console Aesthetic Detail</h3>
+    <p>The slider console should evoke a 1970s–80s professional audio console or broadcast control desk. Key details:</p>
+    <ul style="padding-left:24px;font-size:14px;line-height:2.2;color:#24292f">
+      <li>Dark brushed aluminium texture on console background (CSS gradient or subtle SVG texture)</li>
+      <li>Individual slider channels separated by thin metal dividers</li>
+      <li>LED-style seven-segment font for numeric readouts</li>
+      <li>Fader handles with a slight 3D bevel (box-shadow)</li>
+      <li>Category tabs styled as illuminated push-buttons, glowing in their category colour when active</li>
+      <li>Subtle phosphor glow on active elements (CSS text-shadow with category colour)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S10 — DATA SOURCES
+══════════════════════════════════════════════ -->
+<div class="section" id="s10">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">10</div>
+      <div>
+        <div class="section-title">Data Sources</div>
+        <div class="section-subtitle">All public, machine-readable, free to access</div>
+      </div>
+    </div>
+
+    <table>
+      <tr><th>Source</th><th>Covers</th><th>Access</th></tr>
+      <tr><td><strong>ONS (Office for National Statistics)</strong></td><td>Labour market, housing, population, GDP, social outcomes, regional data</td><td>api.ons.gov.uk — REST API, free</td></tr>
+      <tr><td><strong>Bank of England Statistical Database</strong></td><td>Interest rates, inflation (CPI/RPI), M2/M3, QE asset purchase data</td><td>bankofengland.co.uk/boeapps/database — CSV download</td></tr>
+      <tr><td><strong>HM Treasury / OBR</strong></td><td>Government debt, deficit, fiscal events, spending data</td><td>obr.uk — published datasets</td></tr>
+      <tr><td><strong>DLUHC (Housing)</strong></td><td>Housing starts, social housing stock, homeownership rates</td><td>GOV.UK statistics releases</td></tr>
+      <tr><td><strong>IFR (International Federation of Robotics)</strong></td><td>Robot density by country — annual World Robotics report</td><td>ifr.org — annual report; historical data purchasable or extractable from publications</td></tr>
+      <tr><td><strong>WHO / ONS Life Tables</strong></td><td>Life expectancy at birth by region and gender</td><td>ONS life tables — free</td></tr>
+      <tr><td><strong>DWP (Dept for Work &amp; Pensions)</strong></td><td>Poverty rates, child poverty, benefits data</td><td>GOV.UK statistics</td></tr>
+    </table>
+
+    <div class="callout">
+      <strong>Data Pipeline:</strong> A Python ingestion script will hit each API/source annually, normalise to a common schema (year, region_code, metric_id, value), and produce a single <code>phes_data.json</code> file that the front end consumes. No live API calls from the browser — all data is pre-baked for performance and offline resilience.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     S11 — ROADMAP
+══════════════════════════════════════════════ -->
+<div class="section" id="s11">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-num">11</div>
+      <div>
+        <div class="section-title">Build Roadmap</div>
+        <div class="section-subtitle">Phased delivery from prototype to full platform</div>
+      </div>
+    </div>
+
+    <div class="phases">
+      <div class="phase">
+        <div class="phase-spine"><div class="phase-dot" style="background:#0e9f6e"></div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">Phase 1 — Data &amp; Prototype <span class="tag green">Current</span></div>
+          <div class="phase-meta">~4 weeks · Python + JSON</div>
+          <div class="phase-desc">Ingest all 33 metrics from ONS/BoE APIs into normalised JSON. Build static prototype with 3 sliders and the UK map to validate the core concept. Calculate correlation coefficients across all metric pairs.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="phase-spine"><div class="phase-dot"></div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">Phase 2 — Core UI</div>
+          <div class="phase-meta">~6 weeks · React + D3</div>
+          <div class="phase-desc">Build the full slider console with all 6 tabs. Implement the UK SVG choropleth map with layer selector and tooltips. Connect the timeline scrubber. Wire up the ticker ribbon. Historical mode fully functional.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="phase-spine"><div class="phase-dot"></div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">Phase 3 — What-If Engine</div>
+          <div class="phase-meta">~4 weeks · Correlation model</div>
+          <div class="phase-desc">Implement the cascade model using the pre-calculated β coefficients. Ghost markers, lock/unlock, restore history. What-if mode visual indicators. Shareable URL state encoding.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="phase-spine"><div class="phase-dot"></div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">Phase 4 — Automation Projection</div>
+          <div class="phase-meta">~3 weeks · Extrapolation + scenarios</div>
+          <div class="phase-desc">Build the forward-projection model with dampened coefficients and confidence bands. Implement the 4 scenario presets. Map projection texture for future years.</div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="phase-spine"><div class="phase-dot"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">Phase 5 — Polish &amp; Launch</div>
+          <div class="phase-meta">~3 weeks · Design + performance</div>
+          <div class="phase-desc">Full analogue console aesthetic implementation. Motion design and animations. Performance optimisation. Mobile responsive layout. Public launch.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <strong>Recommended Stack:</strong> React (Vite) · D3.js (map + sparklines) · Tailwind CSS · Python (data ingestion) · Netlify or Vercel (hosting). All open source, zero cost to host.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════════ -->
+<div class="doc-footer">
+  <div><strong>Project PHES</strong> · Product Specification v1.0</div>
+  <div>33 metrics · 6 categories · 50 years · 12 UK regions</div>
+  <div>Draft for Review — March 2026</div>
+</div>
+
+</body>
+</html>

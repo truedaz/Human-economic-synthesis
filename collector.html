@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHES · Data Collector</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap');
+
+:root {
+  --bg:       #080c10;
+  --bg2:      #0d1318;
+  --bg3:      #111920;
+  --border:   #1e2d3d;
+  --border2:  #2a3f52;
+  --text:     #c8d8e8;
+  --muted:    #4a6070;
+  --bright:   #e8f4ff;
+  --mono:     'IBM Plex Mono', monospace;
+  --sans:     'Syne', sans-serif;
+
+  --cat-a: #3b82f6;  /* monetary - blue */
+  --cat-b: #22c55e;  /* labour - green */
+  --cat-c: #f59e0b;  /* housing - amber */
+  --cat-d: #a855f7;  /* gdp - purple */
+  --cat-e: #ef4444;  /* social - red */
+  --cat-f: #06b6d4;  /* automation - cyan */
+  --cat-g: #f472b6;  /* demographics - pink */
+
+  --ok:   #22c55e;
+  --warn: #f59e0b;
+  --err:  #ef4444;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ─── SCANLINE OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── HEADER ─── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--bright);
+}
+.logo span { color: var(--cat-a); }
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 6px var(--ok);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ─── PROGRESS BAR ─── */
+.progress-bar {
+  height: 3px;
+  background: var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cat-a), var(--cat-f));
+  transition: width 0.4s ease;
+}
+
+/* ─── LAYOUT ─── */
+.layout {
+  display: grid;
+  grid-template-columns: 220px 1fr 320px;
+  min-height: calc(100vh - 58px);
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  padding: 20px 0;
+  position: sticky;
+  top: 58px;
+  height: calc(100vh - 58px);
+  overflow-y: auto;
+}
+.sidebar-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  padding: 0 20px 12px;
+}
+.cat-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: background 0.15s;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  border-left: 2px solid transparent;
+}
+.cat-btn:hover { background: rgba(255,255,255,0.03); color: var(--text); }
+.cat-btn.active {
+  color: var(--bright);
+  background: rgba(255,255,255,0.05);
+}
+.cat-dot {
+  width: 8px; height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.cat-count {
+  margin-left: auto;
+  font-size: 10px;
+  background: var(--border);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.cat-count.done {
+  background: rgba(34,197,94,0.2);
+  color: var(--ok);
+}
+
+.sidebar-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 12px 0;
+}
+
+/* ─── MAIN ─── */
+.main {
+  padding: 28px 32px;
+  overflow-y: auto;
+}
+
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.section-colour-bar {
+  width: 4px;
+  height: 50px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.section-title {
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--bright);
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+.section-sub {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ─── METRIC CARDS ─── */
+.metric-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metric-card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.metric-card:hover { border-color: var(--border2); }
+.metric-card.fetching { border-color: var(--cat-a); }
+.metric-card.success  { border-color: var(--ok); }
+.metric-card.error    { border-color: var(--err); }
+
+.metric-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  background: var(--bg3);
+  user-select: none;
+}
+.metric-id {
+  font-size: 10px;
+  color: var(--muted);
+  width: 28px;
+  flex-shrink: 0;
+}
+.metric-name {
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 500;
+  flex: 1;
+}
+.metric-source {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.metric-status {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.metric-status.idle    { background: var(--border); color: var(--muted); }
+.metric-status.fetching { background: rgba(59,130,246,0.2); color: var(--cat-a); }
+.metric-status.success  { background: rgba(34,197,94,0.15); color: var(--ok); }
+.metric-status.error    { background: rgba(239,68,68,0.15); color: var(--err); }
+.metric-status.manual   { background: rgba(245,158,11,0.15); color: var(--warn); }
+
+.metric-chevron {
+  font-size: 10px;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.metric-card.open .metric-chevron { transform: rotate(180deg); }
+
+.metric-body {
+  display: none;
+  padding: 16px;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+}
+.metric-card.open .metric-body { display: block; }
+
+/* ─── METRIC DETAIL ─── */
+.detail-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.detail-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.detail-value {
+  font-size: 12px;
+  color: var(--text);
+}
+.detail-value code {
+  background: var(--border);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  color: var(--cat-a);
+}
+
+.fetch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(59,130,246,0.15);
+  border: 1px solid rgba(59,130,246,0.3);
+  color: var(--cat-a);
+  padding: 7px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  transition: all 0.15s;
+  margin-right: 8px;
+}
+.fetch-btn:hover { background: rgba(59,130,246,0.25); border-color: rgba(59,130,246,0.5); }
+.fetch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.manual-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.25);
+  color: var(--warn);
+  padding: 7px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  transition: all 0.15s;
+}
+.manual-btn:hover { background: rgba(245,158,11,0.2); }
+
+.preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+  font-size: 11px;
+}
+.preview-table th {
+  text-align: left;
+  padding: 6px 10px;
+  background: var(--border);
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.preview-table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+.preview-table tr:last-child td { border-bottom: none; }
+
+.error-msg {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.2);
+  border-radius: 4px;
+  color: #fca5a5;
+  font-size: 11px;
+}
+
+.loading-bar {
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+.loading-fill {
+  height: 100%;
+  background: var(--cat-a);
+  animation: loading 1.2s ease infinite;
+}
+@keyframes loading {
+  0% { width: 0%; margin-left: 0%; }
+  50% { width: 70%; margin-left: 15%; }
+  100% { width: 0%; margin-left: 100%; }
+}
+
+/* ─── PANEL: right column ─── */
+.panel {
+  background: var(--bg2);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 58px;
+  height: calc(100vh - 58px);
+  overflow: hidden;
+}
+.panel-tab-bar {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.panel-tab {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+.panel-tab.active { color: var(--bright); border-bottom-color: var(--cat-a); }
+.panel-content { flex: 1; overflow-y: auto; padding: 16px; }
+
+/* ─── LOG ─── */
+.log-entry {
+  display: flex;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.log-entry:last-child { border-bottom: none; }
+.log-time { color: var(--muted); flex-shrink: 0; width: 50px; }
+.log-msg.ok   { color: var(--ok); }
+.log-msg.err  { color: var(--err); }
+.log-msg.info { color: var(--text); }
+.log-msg.warn { color: var(--warn); }
+
+/* ─── EXPORT ─── */
+.export-btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(6,182,212,0.2));
+  border: 1px solid rgba(59,130,246,0.35);
+  color: var(--bright);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-bottom: 8px;
+  transition: all 0.15s;
+}
+.export-btn:hover { background: linear-gradient(135deg, rgba(59,130,246,0.3), rgba(6,182,212,0.3)); }
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-label { color: var(--muted); }
+.stat-val { color: var(--bright); font-weight: 600; }
+
+/* ─── API GUIDE ─── */
+.api-block {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.api-source { font-size: 11px; font-weight: 600; color: var(--bright); margin-bottom: 4px; }
+.api-key-req { font-size: 10px; margin-bottom: 6px; }
+.api-key-req.none { color: var(--ok); }
+.api-key-req.req  { color: var(--warn); }
+.api-url { font-size: 10px; color: var(--cat-a); word-break: break-all; }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">PHES <span>·</span> Data Collector</div>
+  <div class="header-meta">
+    <div class="status-dot"></div>
+    <span>UK · 1975–2025</span>
+    <span id="hdr-progress">0 / 35 metrics</span>
+    <span id="hdr-time">—</span>
+  </div>
+</header>
+
+<!-- PROGRESS -->
+<div class="progress-bar"><div class="progress-fill" id="global-progress" style="width:0%"></div></div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-title">Categories</div>
+    <button class="cat-btn active" data-cat="A" onclick="switchCat('A',this)">
+      <div class="cat-dot" style="background:var(--cat-a)"></div>
+      Monetary &amp; Fiscal
+      <span class="cat-count" id="cnt-A">0/6</span>
+    </button>
+    <button class="cat-btn" data-cat="B" onclick="switchCat('B',this)">
+      <div class="cat-dot" style="background:var(--cat-b)"></div>
+      Labour Market
+      <span class="cat-count" id="cnt-B">0/7</span>
+    </button>
+    <button class="cat-btn" data-cat="C" onclick="switchCat('C',this)">
+      <div class="cat-dot" style="background:var(--cat-c)"></div>
+      Housing
+      <span class="cat-count" id="cnt-C">0/6</span>
+    </button>
+    <button class="cat-btn" data-cat="D" onclick="switchCat('D',this)">
+      <div class="cat-dot" style="background:var(--cat-d)"></div>
+      GDP &amp; Trade
+      <span class="cat-count" id="cnt-D">0/6</span>
+    </button>
+    <button class="cat-btn" data-cat="E" onclick="switchCat('E',this)">
+      <div class="cat-dot" style="background:var(--cat-e)"></div>
+      Social Outcomes
+      <span class="cat-count" id="cnt-E">0/5</span>
+    </button>
+    <button class="cat-btn" data-cat="F" onclick="switchCat('F',this)">
+      <div class="cat-dot" style="background:var(--cat-f)"></div>
+      Population &amp; Auto
+      <span class="cat-count" id="cnt-F">0/3</span>
+    </button>
+    <button class="cat-btn" data-cat="G" onclick="switchCat('G',this)">
+      <div class="cat-dot" style="background:var(--cat-g)"></div>
+      Demographics
+      <span class="cat-count" id="cnt-G">0/2</span>
+    </button>
+
+    <hr class="sidebar-divider">
+    <div class="sidebar-title" style="padding-top:4px">Actions</div>
+    <button class="cat-btn" onclick="fetchAll()">
+      <div class="cat-dot" style="background:var(--cat-a);border-radius:50%"></div>
+      Fetch All Auto
+    </button>
+    <button class="cat-btn" onclick="exportData()">
+      <div class="cat-dot" style="background:var(--cat-f);border-radius:50%"></div>
+      Export JSON
+    </button>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main" id="main-content">
+    <!-- Injected by JS -->
+  </main>
+
+  <!-- PANEL -->
+  <aside class="panel">
+    <div class="panel-tab-bar">
+      <div class="panel-tab active" onclick="switchPanel('log',this)">Log</div>
+      <div class="panel-tab" onclick="switchPanel('stats',this)">Stats</div>
+      <div class="panel-tab" onclick="switchPanel('apis',this)">APIs</div>
+    </div>
+    <div class="panel-content" id="panel-log">
+      <div id="log-container"></div>
+    </div>
+    <div class="panel-content" id="panel-stats" style="display:none">
+      <div style="margin-bottom:16px">
+        <button class="export-btn" onclick="exportData()">⬇ Export All — JSON</button>
+        <button class="export-btn" onclick="exportData(state.currentCat)" style="background:rgba(126,58,242,0.1);border-color:rgba(126,58,242,0.3);color:#c084fc">⬇ Export Current Section — JSON</button>
+        <button class="export-btn" onclick="exportCSV()" style="background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.3);color:#4ade80">⬇ Export All — CSV</button>
+      </div>
+      <div id="stats-content"></div>
+    </div>
+    <div class="panel-content" id="panel-apis" style="display:none">
+      <div id="apis-content"></div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+// DATA SCHEMA
+// Each metric: { id, cat, name, unit, source, apiType, endpoint, seriesCode, notes, manualUrl }
+// ════════════════════════════════════════════════
+
+const METRICS = [
+  // ── A: MONETARY & FISCAL ──
+  { id:'A1', cat:'A', name:'Bank of England Base Rate', unit:'%', source:'BoE',
+    apiType:'boe', seriesCode:'IUMABEDR',
+    notes:'Monthly avg, BoE Statistical Interactive Database',
+    manualUrl:'https://www.bankofengland.co.uk/boeapps/database/fromshowcolumns.asp?Travel=NIxAZxSUx&FromSeries=1&ToSeries=50&DAT=RNG&FD=1&FM=Jan&FY=1975&TD=31&TM=Dec&TY=2025&VFD=Y&html.x=66&html.y=26&C=C8U&Filter=N' },
+  { id:'A2', cat:'A', name:'CPI Inflation', unit:'% YoY', source:'ONS',
+    apiType:'ons', seriesCode:'D7G7',
+    notes:'Consumer Prices Index — ONS timeseries D7G7',
+    manualUrl:'https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/d7g7/mm23' },
+  { id:'A3', cat:'A', name:'RPI Inflation', unit:'% YoY', source:'ONS',
+    apiType:'ons', seriesCode:'CZBH',
+    notes:'Retail Prices Index — ONS timeseries CZBH',
+    manualUrl:'https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/czbh/mm23' },
+  { id:'A4', cat:'A', name:'M4 Money Supply Growth', unit:'% YoY', source:'BoE',
+    apiType:'boe', seriesCode:'LPMVWYX',
+    notes:'Broad money M4 — BoE series LPMVWYX',
+    manualUrl:'https://www.bankofengland.co.uk/boeapps/database/' },
+  { id:'A5', cat:'A', name:'Government Debt as % GDP', unit:'%', source:'ONS',
+    apiType:'ons', seriesCode:'HF6X',
+    notes:'Public sector net debt as % GDP — ONS HF6X',
+    manualUrl:'https://www.ons.gov.uk/economy/governmentpublicsectorandtaxes/publicsectorfinance/timeseries/hf6x/pusf' },
+  { id:'A6', cat:'A', name:'Quantitative Easing (Cumulative)', unit:'£bn', source:'BoE',
+    apiType:'manual',
+    notes:'BoE Asset Purchase Facility — 2009 onwards. Download from BoE publications.',
+    manualUrl:'https://www.bankofengland.co.uk/monetary-policy/quantitative-easing' },
+
+  // ── B: LABOUR ──
+  { id:'B1', cat:'B', name:'Employment Rate (16-64)', unit:'%', source:'ONS',
+    apiType:'ons', seriesCode:'LF24',
+    notes:'ONS LFS timeseries LF24',
+    manualUrl:'https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/timeseries/lf24/lms' },
+  { id:'B2', cat:'B', name:'Unemployment Rate (ILO)', unit:'%', source:'ONS',
+    apiType:'ons', seriesCode:'MGSX',
+    notes:'ONS LFS timeseries MGSX',
+    manualUrl:'https://www.ons.gov.uk/employmentandlabourmarket/peoplenotinwork/unemployment/timeseries/mgsx/lms' },
+  { id:'B3', cat:'B', name:'Real Average Weekly Earnings', unit:'£ (2015=100)', source:'ONS',
+    apiType:'ons', seriesCode:'KAI7',
+    notes:'Real AWE total pay — ONS EARN01',
+    manualUrl:'https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/timeseries/kai7/emp' },
+  { id:'B4', cat:'B', name:'Nominal Average Weekly Earnings', unit:'£', source:'ONS',
+    apiType:'ons', seriesCode:'KAB9',
+    notes:'Nominal AWE total pay — ONS KAB9',
+    manualUrl:'https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/timeseries/kab9/emp' },
+  { id:'B5', cat:'B', name:'National Living Wage (hourly)', unit:'£/hr', source:'GOV.UK',
+    apiType:'manual',
+    notes:'Annual NLW/NMW rates — GOV.UK policy tables. No API; manual entry from policy pages.',
+    manualUrl:'https://www.gov.uk/national-minimum-wage-rates' },
+  { id:'B6', cat:'B', name:'Labour Productivity per Hour', unit:'Index 2019=100', source:'ONS',
+    apiType:'ons', seriesCode:'LZVB',
+    notes:'Output per hour worked — ONS LZVB',
+    manualUrl:'https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/labourproductivity/timeseries/lzvb/prdy' },
+  { id:'B7', cat:'B', name:'Gini Coefficient (income)', unit:'0–1', source:'ONS',
+    apiType:'manual',
+    notes:'Household income inequality. From Effects of Taxes & Benefits dataset — annual Excel release.',
+    manualUrl:'https://www.ons.gov.uk/peoplepopulationandcommunity/personalandhouseholdfinances/incomeandwealth/datasets/theeffectsoftaxesandbenefitsonhouseholdincome' },
+
+  // ── C: HOUSING ──
+  { id:'C1', cat:'C', name:'UK Median House Price', unit:'£', source:'ONS',
+    apiType:'ons', seriesCode:'UKSAA',
+    notes:'UK House Price Index — ONS UKSAA',
+    manualUrl:'https://www.ons.gov.uk/economy/inflationandpriceindices/timeseries/uksaa/hpi' },
+  { id:'C2', cat:'C', name:'House Price to Earnings Ratio', unit:'×', source:'ONS',
+    apiType:'manual',
+    notes:'Computed: Median house price ÷ median workplace earnings. ONS publish this in Housing Affordability dataset.',
+    manualUrl:'https://www.ons.gov.uk/peoplepopulationandcommunity/housing/datasets/ratioofhousepricetoworkplacebasedearningslowerquartileandmedian' },
+  { id:'C3', cat:'C', name:'Homeownership Rate', unit:'%', source:'ONS',
+    apiType:'manual',
+    notes:'English Housing Survey / Census data. Decennial + annual estimates.',
+    manualUrl:'https://www.gov.uk/government/statistical-data-sets/live-tables-on-dwelling-stock-including-vacants' },
+  { id:'C4', cat:'C', name:'Private Renting Rate', unit:'%', source:'ONS',
+    apiType:'manual',
+    notes:'English Housing Survey — tenure breakdown. Annual.',
+    manualUrl:'https://www.gov.uk/government/collections/english-housing-survey' },
+  { id:'C5', cat:'C', name:'Social Housing Stock', unit:'Millions units', source:'DLUHC',
+    apiType:'manual',
+    notes:'DLUHC Live Tables on dwelling stock. Table 104.',
+    manualUrl:'https://www.gov.uk/government/statistical-data-sets/live-tables-on-dwelling-stock-including-vacants' },
+  { id:'C6', cat:'C', name:'Annual New Housing Starts', unit:'Thousands', source:'DLUHC',
+    apiType:'manual',
+    notes:'DLUHC housebuilding statistics — Table 213.',
+    manualUrl:'https://www.gov.uk/government/statistical-data-sets/live-tables-on-house-building' },
+
+  // ── D: GDP & TRADE ──
+  { id:'D1', cat:'D', name:'Real GDP per Capita', unit:'£ (2019 prices)', source:'ONS',
+    apiType:'ons', seriesCode:'IHXW',
+    notes:'GDP per head chained volume measure — ONS IHXW',
+    manualUrl:'https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/ihxw/pn2' },
+  { id:'D2', cat:'D', name:'Real GDP Growth Rate', unit:'% YoY', source:'ONS',
+    apiType:'ons', seriesCode:'IHYP',
+    notes:'GDP growth rate annual — ONS IHYP',
+    manualUrl:'https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/ihyp/pn2' },
+  { id:'D3', cat:'D', name:'Current Account Balance', unit:'% GDP', source:'ONS',
+    apiType:'ons', seriesCode:'AA6H',
+    notes:'Balance of payments current account — ONS AA6H',
+    manualUrl:'https://www.ons.gov.uk/economy/nationalaccounts/balanceofpayments/timeseries/aa6h/pb' },
+  { id:'D4', cat:'D', name:'Manufacturing as % GDP', unit:'%', source:'ONS',
+    apiType:'manual',
+    notes:'Sector contributions to GDP — ONS Blue Book supplementary tables.',
+    manualUrl:'https://www.ons.gov.uk/economy/nationalaccounts/uksectoraccounts/datasets/unitedkingdomnationalaccountsbluebook' },
+  { id:'D5', cat:'D', name:'Services as % GDP', unit:'%', source:'ONS',
+    apiType:'manual',
+    notes:'From same Blue Book supplementary tables as D4.',
+    manualUrl:'https://www.ons.gov.uk/economy/nationalaccounts/uksectoraccounts/datasets/unitedkingdomnationalaccountsbluebook' },
+  { id:'D6', cat:'D', name:'Government Deficit / Surplus', unit:'% GDP', source:'ONS',
+    apiType:'ons', seriesCode:'J5II',
+    notes:'Public sector net borrowing as % GDP — ONS J5II',
+    manualUrl:'https://www.ons.gov.uk/economy/governmentpublicsectorandtaxes/publicsectorfinance/timeseries/j5ii/pusf' },
+
+  // ── E: SOCIAL ──
+  { id:'E1', cat:'E', name:'Life Expectancy at Birth (UK)', unit:'Years', source:'ONS',
+    apiType:'manual',
+    notes:'National Life Tables — ONS. Male/female separate. Excel download.',
+    manualUrl:'https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/lifeexpectancies/datasets/nationallifetablesunitedkingdomreferencetables' },
+  { id:'E2', cat:'E', name:'Relative Poverty Rate', unit:'% households', source:'DWP',
+    apiType:'manual',
+    notes:'Households Below Average Income (HBAI) — DWP. Table 1. After Housing Costs.',
+    manualUrl:'https://www.gov.uk/government/collections/households-below-average-income-hbai--2' },
+  { id:'E3', cat:'E', name:'Child Poverty Rate', unit:'% of children', source:'DWP',
+    apiType:'manual',
+    notes:'HBAI — children in poverty AHC. DWP Table 4.',
+    manualUrl:'https://www.gov.uk/government/collections/households-below-average-income-hbai--2' },
+  { id:'E4', cat:'E', name:'NHS Waiting Times (elective)', unit:'Median weeks', source:'NHS England',
+    apiType:'manual',
+    notes:'Referral to treatment (RTT) waiting times. NHS England statistics.',
+    manualUrl:'https://www.england.nhs.uk/statistics/statistical-work-areas/rtt-waiting-times/' },
+  { id:'E5', cat:'E', name:'Gov Social Care Spend', unit:'£bn (real)', source:'HMT',
+    apiType:'manual',
+    notes:'PESA Table 4 — health + social care functional spending. HM Treasury annual.',
+    manualUrl:'https://www.gov.uk/government/statistics/public-expenditure-statistical-analyses-2024' },
+
+  // ── F: POPULATION & AUTOMATION ──
+  { id:'F1', cat:'F', name:'Total UK Population', unit:'Millions', source:'ONS',
+    apiType:'ons', seriesCode:'UKPOP',
+    notes:'Mid-year population estimates — ONS UKPOP',
+    manualUrl:'https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/timeseries/ukpop/pop' },
+  { id:'F2', cat:'F', name:'Robot Density (per 10k workers)', unit:'Robots/10k', source:'IFR',
+    apiType:'manual',
+    notes:'IFR World Robotics annual report. UK data in country appendix. No public API — extract from annual PDF.',
+    manualUrl:'https://ifr.org/ifr-press-releases/news/robot-density-nearly-doubled-globally' },
+  { id:'F3', cat:'F', name:'Automation Index (composite)', unit:'0–100', source:'Derived',
+    apiType:'derived',
+    notes:'Computed from F2 (robot density 40%) + inverted routine job share (35%) + capex % GDP (25%). Calculated automatically once components are collected.',
+    manualUrl:'' },
+
+  // ── G: DEMOGRAPHICS ──
+  { id:'G1', cat:'G', name:'UK Birth Rate', unit:'Births per 1,000 pop', source:'ONS',
+    apiType:'ons', seriesCode:'VSBO',
+    notes:'ONS Vital Statistics — live births per 1,000 population. Series VSBO. Available from 1975. Covers England & Wales; UK aggregate from ONS Birth Summary tables.',
+    manualUrl:'https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/livebirths/datasets/birthsummarytables' },
+  { id:'G2', cat:'G', name:'Children Home Educated', unit:'Thousands', source:'DfE',
+    apiType:'manual',
+    notes:'Electively Home Educated (EHE) children registered with local authorities. DfE annual school census does not capture all EHE — use DfE EHE statistics + local authority returns. Reliable data from ~2016; pre-2016 estimates from AHEd/HEAS surveys. No public API.',
+    manualUrl:'https://www.gov.uk/government/statistics/electively-home-educated-children' },
+];
+
+// ════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════
+const state = {
+  currentCat: 'A',
+  currentPanel: 'log',
+  metricStatus: {},  // id → {status, data, error, previewRows}
+  logs: [],
+  collectedData: {}  // id → [{year, value}]
+};
+
+// ════════════════════════════════════════════════
+// ONS API — fetch timeseries data (no key required)
+// ════════════════════════════════════════════════
+// ════════════════════════════════════════════════
+// PROXY CONFIG — all fetches go via local server.js
+// Run: node server.js  then open http://localhost:3000
+// ════════════════════════════════════════════════
+const PROXY = 'http://localhost:3000';
+
+async function fetchONS(seriesCode) {
+  const resp = await fetch(`${PROXY}/api/ons?code=${seriesCode}`);
+  if (!resp.ok) throw new Error(`Proxy HTTP ${resp.status} — is server.js running?`);
+  const json = await resp.json();
+  if (!json.ok) throw new Error(json.error || 'ONS fetch failed');
+  return json.data;
+}
+
+// ════════════════════════════════════════════════
+// BoE — via proxy
+// ════════════════════════════════════════════════
+async function fetchBoE(seriesCode) {
+  const resp = await fetch(`${PROXY}/api/boe?code=${seriesCode}`);
+  if (!resp.ok) throw new Error(`Proxy HTTP ${resp.status} — is server.js running?`);
+  const json = await resp.json();
+  if (!json.ok) throw new Error(json.error || 'BoE fetch failed');
+  return json.data;
+}
+
+// ════════════════════════════════════════════════
+// FETCH SINGLE METRIC
+// ════════════════════════════════════════════════
+async function fetchMetric(id) {
+  const m = METRICS.find(x => x.id === id);
+  if (!m) return;
+
+  setStatus(id, 'fetching');
+  log(`Fetching ${id}: ${m.name}...`, 'info');
+  renderCard(id);
+
+  try {
+    let data = [];
+
+    if (m.apiType === 'ons') {
+      data = await fetchONS(m.seriesCode);
+    } else if (m.apiType === 'boe') {
+      data = await fetchBoE(m.seriesCode);
+    } else if (m.apiType === 'manual') {
+      throw new Error('MANUAL — open link below and paste data');
+    } else if (m.apiType === 'derived') {
+      throw new Error('DERIVED — calculated automatically from other metrics');
+    }
+
+    if (data.length === 0) throw new Error('No data returned');
+
+    state.collectedData[id] = data;
+    setStatus(id, 'success', data);
+    log(`✓ ${id} — ${data.length} annual records (${data[0].year}–${data[data.length-1].year})`, 'ok');
+    updateProgress();
+  } catch(e) {
+    setStatus(id, m.apiType === 'manual' ? 'manual' : 'error', null, e.message);
+    log(`${m.apiType === 'manual' ? '⚠' : '✗'} ${id} — ${e.message}`, m.apiType === 'manual' ? 'warn' : 'err');
+  }
+  renderCard(id);
+}
+
+// ════════════════════════════════════════════════
+// FETCH ALL AUTO METRICS
+// ════════════════════════════════════════════════
+async function fetchCat(cat) {
+  const autoMetrics = METRICS.filter(m => m.cat === cat && (m.apiType === 'ons' || m.apiType === 'boe'));
+  if (autoMetrics.length === 0) {
+    log(`No auto-fetch metrics in category ${cat} — use manual entry`, 'warn');
+    return;
+  }
+  log(`Fetching ${autoMetrics.length} auto metrics in ${CAT_NAMES[cat]}...`, 'info');
+  autoMetrics.forEach(m => { setStatus(m.id, 'fetching'); renderCard(m.id); });
+
+  try {
+    const resp = await fetch(`${PROXY}/api/fetchcat?cat=${cat}`);
+    if (!resp.ok) throw new Error(`Proxy ${resp.status} — is server.js running?`);
+    const results = await resp.json();
+    let ok = 0, fail = 0;
+    for (const [id, result] of Object.entries(results)) {
+      if (result.ok && result.data?.length > 0) {
+        state.collectedData[id] = result.data;
+        setStatus(id, 'success', result.data);
+        log(`✓ ${id} — ${result.data.length} records`, 'ok');
+        ok++;
+      } else {
+        setStatus(id, 'error', null, result.error);
+        log(`✗ ${id} — ${result.error}`, 'err');
+        fail++;
+      }
+      renderCard(id);
+    }
+    updateProgress();
+    // Re-render section to update the counter
+    document.getElementById('main-content').innerHTML = renderSection(cat);
+    log(`${CAT_NAMES[cat]}: ${ok} succeeded, ${fail} failed`, ok > 0 ? 'ok' : 'err');
+  } catch(e) {
+    autoMetrics.forEach(m => { setStatus(m.id, 'error', null, e.message); renderCard(m.id); });
+    log(`✗ ${e.message}`, 'err');
+  }
+}
+
+async function fetchAll() {
+  const autoMetrics = METRICS.filter(m => m.apiType === 'ons' || m.apiType === 'boe');
+  log(`Starting bulk fetch via proxy — ${autoMetrics.length} metrics...`, 'info');
+
+  // Mark all as fetching
+  autoMetrics.forEach(m => { setStatus(m.id, 'fetching'); renderCard(m.id); });
+
+  try {
+    const resp = await fetch(`${PROXY}/api/fetchall`);
+    if (!resp.ok) throw new Error(`Proxy returned ${resp.status} — is server.js running? Run: node server.js`);
+    const results = await resp.json();
+
+    let ok = 0, fail = 0;
+    for (const [id, result] of Object.entries(results)) {
+      if (result.ok && result.data && result.data.length > 0) {
+        state.collectedData[id] = result.data;
+        setStatus(id, 'success', result.data);
+        log(`✓ ${id} — ${result.data.length} records (${result.data[0].year}–${result.data[result.data.length-1].year})`, 'ok');
+        ok++;
+      } else {
+        setStatus(id, 'error', null, result.error);
+        log(`✗ ${id} — ${result.error}`, 'err');
+        fail++;
+      }
+      renderCard(id);
+    }
+    updateProgress();
+    log(`Bulk fetch done — ${ok} succeeded, ${fail} failed`, ok > 0 ? 'ok' : 'err');
+  } catch(e) {
+    autoMetrics.forEach(m => { setStatus(m.id, 'error', null, e.message); renderCard(m.id); });
+    log(`✗ Bulk fetch failed: ${e.message}`, 'err');
+  }
+}
+
+// ════════════════════════════════════════════════
+// MANUAL DATA ENTRY (paste CSV)
+// ════════════════════════════════════════════════
+function openManualEntry(id) {
+  const m = METRICS.find(x => x.id === id);
+  const val = prompt(
+    `MANUAL ENTRY: ${m.name}\n\nPaste data as: YEAR,VALUE (one per line)\nExample:\n1975,4.2\n1976,5.1\n...`,
+    ''
+  );
+  if (!val) return;
+  try {
+    const rows = val.trim().split('\n').map(line => {
+      const [y, v] = line.split(',');
+      return { year: parseInt(y.trim()), value: parseFloat(v.trim()) };
+    }).filter(r => !isNaN(r.year) && !isNaN(r.value));
+
+    if (rows.length === 0) throw new Error('No valid rows parsed');
+    state.collectedData[id] = rows.sort((a,b)=>a.year-b.year);
+    setStatus(id, 'success', rows);
+    log(`✓ ${id} — ${rows.length} rows entered manually`, 'ok');
+    updateProgress();
+    renderCard(id);
+  } catch(e) {
+    alert('Parse error: ' + e.message);
+  }
+}
+
+// ════════════════════════════════════════════════
+// STATE HELPERS
+// ════════════════════════════════════════════════
+function setStatus(id, status, data, error) {
+  state.metricStatus[id] = { status, data, error };
+}
+
+function getStatus(id) {
+  return state.metricStatus[id] || { status: 'idle' };
+}
+
+// ════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════
+const CAT_COLORS = {A:'var(--cat-a)',B:'var(--cat-b)',C:'var(--cat-c)',D:'var(--cat-d)',E:'var(--cat-e)',F:'var(--cat-f)',G:'var(--cat-g)'};
+const CAT_NAMES  = {A:'Monetary & Fiscal Policy',B:'Labour Market',C:'Housing',D:'GDP & Trade',E:'Social Outcomes',F:'Population & Automation',G:'Demographics'};
+const CAT_SUBS   = {A:'6 metrics · BoE + ONS',B:'7 metrics · ONS LFS + ASHE',C:'6 metrics · ONS + DLUHC',D:'6 metrics · ONS National Accounts',E:'5 metrics · DWP + NHS England',F:'3 metrics · ONS + IFR',G:'2 metrics · ONS + DfE'};
+
+function renderSection(cat) {
+  const metrics = METRICS.filter(m => m.cat === cat);
+  const col = CAT_COLORS[cat];
+
+  const autoCount = metrics.filter(m => m.apiType === 'ons' || m.apiType === 'boe').length;
+  const doneCount = metrics.filter(m => state.metricStatus[m.id]?.status === 'success').length;
+
+  return `
+    <div class="section-header">
+      <div class="section-colour-bar" style="background:${col}"></div>
+      <div style="flex:1">
+        <div class="section-title">${CAT_NAMES[cat]}</div>
+        <div class="section-sub">${CAT_SUBS[cat]}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+        <span style="font-size:11px;color:var(--muted)">${doneCount}/${metrics.length} collected</span>
+        <button onclick="fetchCat('${cat}')" style="
+          background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);
+          color:var(--cat-a);padding:6px 14px;border-radius:4px;cursor:pointer;
+          font-family:var(--mono);font-size:11px;letter-spacing:0.04em;white-space:nowrap">
+          ▶ Fetch Section
+        </button>
+        <button onclick="exportData('${cat}')" style="
+          background:rgba(${col === 'var(--cat-a)' ? '59,130,246' : col === 'var(--cat-b)' ? '34,197,94' : col === 'var(--cat-c)' ? '245,158,11' : col === 'var(--cat-d)' ? '168,85,247' : col === 'var(--cat-e)' ? '239,68,68' : '6,182,212'},0.12);
+          border:1px solid ${col};
+          color:${col};padding:6px 14px;border-radius:4px;cursor:pointer;
+          font-family:var(--mono);font-size:11px;letter-spacing:0.04em;white-space:nowrap">
+          ⬇ Export Section
+        </button>
+      </div>
+    </div>
+    <div class="metric-grid">
+      ${metrics.map(m => renderCardHTML(m)).join('')}
+    </div>
+  `;
+}
+
+function renderCardHTML(m) {
+  const s = getStatus(m.id);
+  const isOpen = false;
+  const data = state.collectedData[m.id] || [];
+
+  const previewRows = data.slice(-5);
+  const previewHTML = data.length > 0 ? `
+    <table class="preview-table">
+      <tr><th>Year</th><th>Value</th></tr>
+      ${previewRows.map(r=>`<tr><td>${r.year}</td><td>${typeof r.value === 'number' ? r.value.toFixed(2) : r.value} ${m.unit}</td></tr>`).join('')}
+    </table>
+    <div style="font-size:10px;color:var(--muted);margin-top:6px">${data.length} total records · ${data[0]?.year}–${data[data.length-1]?.year}</div>
+  ` : '';
+
+  const errorHTML = s.error ? `<div class="error-msg">${s.error}</div>` : '';
+  const loadingHTML = s.status === 'fetching' ? `<div class="loading-bar"><div class="loading-fill"></div></div>` : '';
+
+  return `
+    <div class="metric-card ${s.status}" id="card-${m.id}">
+      <div class="metric-header" onclick="toggleCard('${m.id}')">
+        <span class="metric-id">${m.id}</span>
+        <span class="metric-name">${m.name}</span>
+        <span class="metric-source">${m.source}</span>
+        <span class="metric-status ${s.status}">${s.status.toUpperCase()}</span>
+        <span class="metric-chevron">▼</span>
+      </div>
+      <div class="metric-body">
+        <div class="detail-row">
+          <div>
+            <div class="detail-label">Unit</div>
+            <div class="detail-value">${m.unit}</div>
+          </div>
+          <div>
+            <div class="detail-label">API Type</div>
+            <div class="detail-value"><code>${m.apiType.toUpperCase()}</code></div>
+          </div>
+        </div>
+        ${m.seriesCode ? `<div style="margin-bottom:12px"><div class="detail-label">Series Code</div><div class="detail-value"><code>${m.seriesCode}</code></div></div>` : ''}
+        <div style="margin-bottom:14px"><div class="detail-label">Notes</div><div class="detail-value" style="font-size:12px">${m.notes}</div></div>
+        <div style="margin-bottom:12px">
+          ${m.apiType === 'ons' || m.apiType === 'boe' ? `<button class="fetch-btn" onclick="fetchMetric('${m.id}')" ${s.status==='fetching'?'disabled':''}>▶ Fetch</button>` : ''}
+          ${m.apiType === 'manual' ? `<button class="manual-btn" onclick="openManualEntry('${m.id}')">✎ Enter Data</button>` : ''}
+          ${m.manualUrl ? `<a href="${m.manualUrl}" target="_blank" style="font-size:11px;color:var(--cat-a);text-decoration:none;margin-left:8px">↗ Open Source</a>` : ''}
+        </div>
+        ${loadingHTML}
+        ${errorHTML}
+        ${previewHTML}
+      </div>
+    </div>
+  `;
+}
+
+function renderCard(id) {
+  const el = document.getElementById(`card-${id}`);
+  if (!el) return;
+  const m = METRICS.find(x=>x.id===id);
+  const wasOpen = el.classList.contains('open');
+  el.outerHTML = renderCardHTML(m);
+  if (wasOpen) {
+    const newEl = document.getElementById(`card-${id}`);
+    if (newEl) newEl.classList.add('open');
+  }
+}
+
+function toggleCard(id) {
+  const el = document.getElementById(`card-${id}`);
+  if (el) el.classList.toggle('open');
+}
+
+function switchCat(cat, btn) {
+  state.currentCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('main-content').innerHTML = renderSection(cat);
+}
+
+function switchPanel(panel, tab) {
+  state.currentPanel = panel;
+  document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  ['log','stats','apis'].forEach(p => {
+    document.getElementById(`panel-${p}`).style.display = p === panel ? 'block' : 'none';
+  });
+  if (panel === 'stats') renderStats();
+  if (panel === 'apis') renderAPIs();
+}
+
+// ════════════════════════════════════════════════
+// PROGRESS
+// ════════════════════════════════════════════════
+function updateProgress() {
+  const done = Object.values(state.metricStatus).filter(s=>s.status==='success').length;
+  const total = METRICS.length;
+  const pct = Math.round(done/total*100);
+  document.getElementById('global-progress').style.width = pct + '%';
+  document.getElementById('hdr-progress').textContent = `${done} / ${total} metrics`;
+  document.getElementById('hdr-time').textContent = new Date().toLocaleTimeString();
+
+  // Update sidebar counts
+  ['A','B','C','D','E','F','G'].forEach(cat => {
+    const catMetrics = METRICS.filter(m=>m.cat===cat);
+    const catDone = catMetrics.filter(m=>state.metricStatus[m.id]?.status==='success').length;
+    const el = document.getElementById(`cnt-${cat}`);
+    if (el) {
+      el.textContent = `${catDone}/${catMetrics.length}`;
+      el.className = 'cat-count' + (catDone === catMetrics.length ? ' done' : '');
+    }
+  });
+}
+
+// ════════════════════════════════════════════════
+// LOG
+// ════════════════════════════════════════════════
+function log(msg, type='info') {
+  const time = new Date().toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  state.logs.unshift({time, msg, type});
+  const container = document.getElementById('log-container');
+  if (container) {
+    container.innerHTML = state.logs.slice(0,80).map(l=>`
+      <div class="log-entry">
+        <span class="log-time">${l.time}</span>
+        <span class="log-msg ${l.type}">${l.msg}</span>
+      </div>
+    `).join('');
+  }
+}
+
+// ════════════════════════════════════════════════
+// STATS PANEL
+// ════════════════════════════════════════════════
+function renderStats() {
+  const done = Object.values(state.metricStatus).filter(s=>s.status==='success').length;
+  const manual = Object.values(state.metricStatus).filter(s=>s.status==='manual').length;
+  const totalRecords = Object.values(state.collectedData).reduce((a,b)=>a+b.length,0);
+  const cats = ['A','B','C','D','E','F','G'];
+
+  document.getElementById('stats-content').innerHTML = `
+    <div class="stat-row"><span class="stat-label">Metrics collected</span><span class="stat-val">${done} / 35</span></div>
+    <div class="stat-row"><span class="stat-label">Awaiting manual input</span><span class="stat-val">${manual}</span></div>
+    <div class="stat-row"><span class="stat-label">Total data records</span><span class="stat-val">${totalRecords.toLocaleString()}</span></div>
+    <div class="stat-row"><span class="stat-label">Coverage</span><span class="stat-val">${Math.round(done/35*100)}%</span></div>
+    <hr style="border-color:var(--border);margin:12px 0">
+    ${cats.map(cat=>{
+      const ms = METRICS.filter(m=>m.cat===cat);
+      const d = ms.filter(m=>state.metricStatus[m.id]?.status==='success').length;
+      return `<div class="stat-row">
+        <span class="stat-label" style="color:${CAT_COLORS[cat]}">${cat}: ${CAT_NAMES[cat].split(' ')[0]}</span>
+        <span class="stat-val">${d}/${ms.length}</span>
+      </div>`;
+    }).join('')}
+  `;
+}
+
+// ════════════════════════════════════════════════
+// APIs PANEL
+// ════════════════════════════════════════════════
+function renderAPIs() {
+  document.getElementById('apis-content').innerHTML = `
+    <div class="api-block">
+      <div class="api-source">ONS Beta API</div>
+      <div class="api-key-req none">✓ No API key required — fully open</div>
+      <div class="api-url">https://api.ons.gov.uk/v1/timeseries/{CODE}/data</div>
+    </div>
+    <div class="api-block">
+      <div class="api-source">Bank of England Statistical Database</div>
+      <div class="api-key-req none">✓ No API key required — CSV download</div>
+      <div class="api-url">https://www.bankofengland.co.uk/boeapps/database/</div>
+    </div>
+    <div class="api-block">
+      <div class="api-source">ONS House Price Index</div>
+      <div class="api-key-req none">✓ No API key required</div>
+      <div class="api-url">https://api.ons.gov.uk/v1/timeseries/UKSAA/data</div>
+    </div>
+    <div class="api-block">
+      <div class="api-source">DLUHC Housing Statistics</div>
+      <div class="api-key-req none">✓ No API — free Excel downloads (GOV.UK)</div>
+      <div class="api-url">gov.uk/government/statistical-data-sets/</div>
+    </div>
+    <div class="api-block">
+      <div class="api-source">DWP / HBAI (Poverty data)</div>
+      <div class="api-key-req none">✓ No API — free Excel downloads (GOV.UK)</div>
+      <div class="api-url">gov.uk/government/collections/households-below-average-income-hbai--2</div>
+    </div>
+    <div class="api-block">
+      <div class="api-source">DfE — Electively Home Educated Children</div>
+      <div class="api-key-req none">✓ No API — free annual statistics release (GOV.UK)</div>
+      <div class="api-url">gov.uk/government/statistics/electively-home-educated-children</div>
+    </div>
+    <div class="api-block">
+      <div class="api-source">ONS Vital Statistics — Birth Rate</div>
+      <div class="api-key-req none">✓ Auto-fetch via ONS API · Series: VSBO</div>
+      <div class="api-url">api.ons.gov.uk/v1/timeseries/VSBO/data</div>
+    </div>
+    <div class="api-block">
+      <div class="api-source">IFR Robot Density</div>
+      <div class="api-key-req req">⚠ No API — manual extraction from annual PDF report</div>
+      <div class="api-url">ifr.org/ifr-press-releases/news/</div>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:5px;font-size:11px;color:var(--ok)">
+      ✓ No .env file needed — all automated sources are open APIs with no authentication required.
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════════
+// EXPORT
+// ════════════════════════════════════════════════
+function exportData(catFilter) {
+  // catFilter: optional — if set, export only that category
+  const cat = catFilter || null;
+  const catName = cat ? CAT_NAMES[cat] : 'All Categories';
+  const catSlug = cat ? cat + '_' + catName.replace(/[^a-zA-Z0-9]/g,'_').toLowerCase() : 'all';
+
+  const metricsToExport = METRICS.filter(m => (!cat || m.cat === cat) && state.collectedData[m.id]);
+
+  const output = {
+    meta: {
+      project: 'PHES — Project Human Economic Synthesis',
+      exported: new Date().toISOString(),
+      coverage: '1975–2025',
+      geography: 'United Kingdom',
+      category: catName,
+      category_code: cat || 'ALL',
+      metrics_collected: metricsToExport.length
+    },
+    categories: {}
+  };
+
+  // Group by category with full section name
+  metricsToExport.forEach(m => {
+    if (!output.categories[m.cat]) {
+      output.categories[m.cat] = {
+        name: CAT_NAMES[m.cat],
+        subtitle: CAT_SUBS[m.cat],
+        metrics: {}
+      };
+    }
+    output.categories[m.cat].metrics[m.id] = {
+      name: m.name,
+      unit: m.unit,
+      source: m.source,
+      api_type: m.apiType,
+      series_code: m.seriesCode || null,
+      data: state.collectedData[m.id]
+    };
+  });
+
+  const filename = `phes_${catSlug}_${new Date().toISOString().split('T')[0]}.json`;
+  const blob = new Blob([JSON.stringify(output, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  log(`Exported ${filename} — ${metricsToExport.length} metrics in ${catName}`, 'ok');
+}
+
+function exportCSV() {
+  const rows = ['metric_id,category_code,category_name,metric_name,year,value,unit,source'];
+  METRICS.forEach(m => {
+    const data = state.collectedData[m.id];
+    if (!data) return;
+    data.forEach(d => {
+      rows.push(`${m.id},${m.cat},"${CAT_NAMES[m.cat]}","${m.name}",${d.year},${d.value},"${m.unit}","${m.source}"`);
+    });
+  });
+  const blob = new Blob([rows.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `phes_data_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  log(`Exported CSV — ${rows.length-1} data rows`, 'ok');
+}
+
+// ════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('main-content').innerHTML = renderSection('A');
+  renderAPIs();
+  log('PHES Data Collector initialised', 'ok');
+  log('ONS API: no key required ✓', 'ok');
+  log('BoE API: no key required ✓', 'ok');
+  log('16 metrics available via auto-fetch · 17 require manual download', 'info');
+  updateProgress();
+});
+</script>
+</body>
+</html>
