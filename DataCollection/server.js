@@ -52,16 +52,19 @@ function httpsGet(reqUrl) {
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; PHES-DataCollector/2.0)',
         'Accept': 'application/json, text/csv, */*',
-      }
+      },
+      timeout: 8000
     };
-    https.get(reqUrl, options, (res) => {
+    const req = https.get(reqUrl, options, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         return httpsGet(res.headers.location).then(resolve).catch(reject);
       }
       let data = '';
       res.on('data', chunk => data += chunk);
       res.on('end', () => resolve({ status: res.statusCode, body: data }));
-    }).on('error', reject);
+    });
+    req.on('error', reject);
+    req.on('timeout', () => { req.destroy(); reject(new Error('Request timed out after 8s')); });
   });
 }
 

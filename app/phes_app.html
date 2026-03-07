@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHES — Project Human Economic Synthesis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&display=swap');
+
+:root {
+  --bg:       #0a0b0d;
+  --bg2:      #0f1114;
+  --bg3:      #141619;
+  --panel:    #1a1d22;
+  --border:   #2a2d35;
+  --border2:  #353840;
+  --text:     #d8dce6;
+  --muted:    #6b7280;
+  --dim:      #3d424d;
+
+  --amber:    #f59e0b;
+  --amber2:   #fbbf24;
+  --red:      #ef4444;
+  --green:    #22c55e;
+  --blue:     #3b82f6;
+  --cyan:     #06b6d4;
+  --purple:   #a855f7;
+  --orange:   #f97316;
+
+  --cat-a: #f59e0b;
+  --cat-b: #22c55e;
+  --cat-c: #f97316;
+  --cat-d: #a855f7;
+  --cat-e: #ef4444;
+  --cat-f: #06b6d4;
+  --cat-g: #3b82f6;
+
+  --mono: 'Space Mono', monospace;
+  --cond: 'Barlow Condensed', sans-serif;
+  --body: 'Barlow', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  overflow: hidden;
+}
+
+/* ── SCAN LINE OVERLAY ── */
+body::before {
+  content:'';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── LAYOUT ── */
+#root {
+  display: grid;
+  grid-template-rows: 44px 1fr 280px;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ══════════════════════════════════════════
+   TICKER RIBBON
+══════════════════════════════════════════ */
+#ticker {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+}
+
+#ticker-logo {
+  flex-shrink: 0;
+  padding: 0 16px;
+  border-right: 1px solid var(--border);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg3);
+}
+#ticker-logo .sigil {
+  width: 22px; height: 22px;
+  border: 2px solid var(--amber);
+  transform: rotate(45deg);
+  display: flex; align-items: center; justify-content: center;
+}
+#ticker-logo .sigil::after {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--amber);
+  transform: rotate(0deg);
+}
+#ticker-logo span {
+  font-family: var(--cond);
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.15em;
+  color: var(--amber);
+}
+
+#ticker-scroll-wrap {
+  flex: 1;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+#ticker-track {
+  display: flex;
+  gap: 0;
+  animation: ticker-scroll 80s linear infinite;
+  white-space: nowrap;
+}
+#ticker-track:hover { animation-play-state: paused; }
+
+@keyframes ticker-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.tick-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  border-right: 1px solid var(--border);
+  height: 44px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.tick-item:hover { background: rgba(245,158,11,0.05); }
+.tick-id {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+.tick-val {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tick-name {
+  font-family: var(--cond);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.tick-delta {
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.tick-delta.up   { color: var(--green); }
+.tick-delta.down { color: var(--red); }
+.tick-delta.flat { color: var(--muted); }
+
+#year-badge {
+  flex-shrink: 0;
+  padding: 0 16px;
+  border-left: 1px solid var(--border);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  background: var(--bg3);
+  gap: 8px;
+}
+#year-badge label {
+  font-family: var(--cond);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+#year-display {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--amber);
+  min-width: 48px;
+}
+
+/* ══════════════════════════════════════════
+   MAIN AREA
+══════════════════════════════════════════ */
+#main {
+  display: grid;
+  grid-template-columns: 220px 1fr 320px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ── LEFT NAV ── */
+#nav {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#nav-header {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+#nav-header h1 {
+  font-family: var(--cond);
+  font-weight: 900;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  line-height: 1.1;
+}
+#nav-header p {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+  letter-spacing: 0.04em;
+}
+
+.nav-cat {
+  border-bottom: 1px solid var(--border);
+}
+.nav-cat-header {
+  padding: 10px 16px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.nav-cat-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-cat-label {
+  font-family: var(--cond);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex: 1;
+}
+.nav-cat-code {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--dim);
+}
+
+.nav-metric {
+  padding: 6px 16px 6px 32px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.1s;
+  border-left: 2px solid transparent;
+}
+.nav-metric:hover { background: rgba(255,255,255,0.03); }
+.nav-metric.active {
+  border-left-color: var(--amber);
+  background: rgba(245,158,11,0.06);
+}
+.nav-metric-id {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--dim);
+  min-width: 22px;
+}
+.nav-metric-name {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.nav-metric.active .nav-metric-name { color: var(--text); }
+
+/* ── CHART AREA ── */
+#chart-area {
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+#chart-header {
+  padding: 16px 24px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+#chart-title-block { flex: 1; }
+#chart-metric-id {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 2px;
+}
+#chart-metric-name {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+#chart-metric-unit {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+#chart-current-value {
+  text-align: right;
+}
+#chart-value-num {
+  font-family: var(--mono);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+}
+#chart-value-year {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+  text-align: right;
+}
+
+#chart-canvas {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+#chart-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Timeline scrubber */
+#timeline-bar {
+  padding: 8px 24px 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#timeline-bar label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#year-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: var(--border2);
+  outline: none;
+  border-radius: 1px;
+}
+#year-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--amber);
+  cursor: pointer;
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 8px rgba(245,158,11,0.5);
+}
+#year-slider::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--amber);
+  cursor: pointer;
+  border: 2px solid var(--bg);
+}
+#year-from, #year-to {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Crosshair tooltip */
+#chart-tooltip {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.1s;
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  padding: 8px 12px;
+  min-width: 120px;
+}
+#chart-tooltip .tt-year {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+#chart-tooltip .tt-val {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ── RIGHT PANEL ── */
+#info-panel {
+  background: var(--bg2);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+#stats-block {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+#stats-block h3 {
+  font-family: var(--cond);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+.stat-value {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+#sparklines-block {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+#sparklines-block h3 {
+  font-family: var(--cond);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.spark-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background 0.1s;
+}
+.spark-row:hover { background: rgba(255,255,255,0.03); }
+.spark-id {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--dim);
+  min-width: 22px;
+}
+.spark-svg { flex-shrink: 0; }
+.spark-info { flex: 1; min-width: 0; }
+.spark-name {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.spark-val {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text);
+}
+
+#events-block {
+  padding: 16px;
+  flex: 1;
+}
+#events-block h3 {
+  font-family: var(--cond);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.event-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.event-item:last-child { border-bottom: none; }
+.event-year {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--amber);
+  margin-bottom: 2px;
+}
+.event-text {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* ══════════════════════════════════════════
+   MIXING DESK — SLIDER CONSOLE
+══════════════════════════════════════════ */
+#console {
+  background: var(--bg2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+#console::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent, transparent 59px, var(--border) 59px, var(--border) 60px),
+    linear-gradient(var(--bg3) 0%, var(--bg2) 100%);
+  pointer-events: none;
+}
+
+#console-header {
+  display: flex;
+  align-items: center;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  position: relative;
+  background: var(--bg3);
+  flex-shrink: 0;
+}
+#console-header h2 {
+  font-family: var(--cond);
+  font-weight: 900;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.console-mode-btn {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.15s;
+}
+.console-mode-btn.active {
+  background: rgba(245,158,11,0.15);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+#console-year-label {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+#console-year-label span {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+#faders {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 16px 0 16px;
+  gap: 0;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+.fader-channel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 60px;
+  flex-shrink: 0;
+  height: 100%;
+  padding: 10px 0 8px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.fader-channel:hover { background: rgba(255,255,255,0.02); }
+.fader-channel.selected { background: rgba(245,158,11,0.04); }
+
+.fader-id {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--dim);
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+.fader-selected .fader-id { color: var(--amber); }
+
+.fader-track {
+  flex: 1;
+  width: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  position: relative;
+  margin: 6px 0;
+  cursor: ns-resize;
+}
+.fader-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  border-radius: 2px;
+  transition: height 0.3s cubic-bezier(0.4,0,0.2,1);
+  min-height: 2px;
+}
+.fader-knob {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  transition: bottom 0.3s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+}
+.fader-knob::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 2px; right: 2px;
+  height: 1px;
+  background: var(--border2);
+  transform: translateY(-50%);
+}
+.fader-channel.selected .fader-knob {
+  border-color: var(--amber);
+  background: var(--bg3);
+}
+.fader-channel.selected .fader-knob::after {
+  background: var(--amber);
+}
+
+.fader-value {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.2;
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fader-channel.selected .fader-value { color: var(--amber); }
+
+.fader-name {
+  font-family: var(--cond);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+  text-align: center;
+  line-height: 1.1;
+  width: 52px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.fader-channel.selected .fader-name { color: var(--muted); }
+
+/* VU meter dots on fader */
+.fader-vu {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  position: absolute;
+  right: 6px;
+  top: 20px;
+  bottom: 40px;
+}
+.vu-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: background 0.2s;
+}
+.vu-dot.lit-green  { background: var(--green); box-shadow: 0 0 3px var(--green); }
+.vu-dot.lit-amber  { background: var(--amber); box-shadow: 0 0 3px var(--amber); }
+.vu-dot.lit-red    { background: var(--red);   box-shadow: 0 0 3px var(--red); }
+
+/* ── CHART ELEMENTS ── */
+.grid-line { stroke: var(--border); stroke-width: 1; }
+.zero-line { stroke: var(--border2); stroke-width: 1; stroke-dasharray: 4,4; }
+.main-line { fill: none; stroke-width: 2; }
+.area-path { opacity: 0.15; }
+.year-marker { stroke: rgba(245,158,11,0.4); stroke-width: 1; stroke-dasharray: 3,3; }
+.crosshair { stroke: rgba(255,255,255,0.2); stroke-width: 1; stroke-dasharray: 3,3; pointer-events: none; }
+
+/* axis */
+.axis text {
+  font-family: var(--mono);
+  font-size: 9px;
+  fill: var(--muted);
+}
+.axis line, .axis path { stroke: var(--border); }
+
+/* event markers on chart */
+.event-dot { cursor: pointer; transition: r 0.1s; }
+.event-dot:hover { r: 5; }
+
+/* annotations */
+.annotation-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  fill: var(--muted);
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeIn 0.3s ease forwards; }
+
+@keyframes lineIn {
+  from { stroke-dashoffset: 3000; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* scrollbars */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="root">
+
+  <!-- TICKER -->
+  <div id="ticker">
+    <div id="ticker-logo">
+      <div class="sigil"></div>
+      <span>PHES</span>
+    </div>
+    <div id="ticker-scroll-wrap">
+      <div id="ticker-track"></div>
+    </div>
+    <div id="year-badge">
+      <label>YEAR</label>
+      <div id="year-display">2000</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+
+    <!-- NAV -->
+    <div id="nav">
+      <div id="nav-header">
+        <h1>HUMAN<br>ECONOMIC<br>SYNTHESIS</h1>
+        <p>UK · 1975–2025 · 35 METRICS</p>
+      </div>
+      <div id="nav-body"></div>
+    </div>
+
+    <!-- CHART -->
+    <div id="chart-area">
+      <div id="chart-header">
+        <div id="chart-title-block">
+          <div id="chart-metric-id">A1</div>
+          <div id="chart-metric-name">Bank of England Base Rate</div>
+          <div id="chart-metric-unit">% (year-end)</div>
+        </div>
+        <div id="chart-current-value">
+          <div id="chart-value-num" style="color:var(--cat-a)">—</div>
+          <div id="chart-value-year">—</div>
+        </div>
+      </div>
+      <div id="chart-canvas">
+        <svg id="chart-svg"></svg>
+        <div id="chart-tooltip">
+          <div class="tt-year"></div>
+          <div class="tt-val"></div>
+        </div>
+      </div>
+      <div id="timeline-bar">
+        <label>1975</label>
+        <input type="range" id="year-slider" min="1975" max="2025" value="2000" step="1">
+        <label>2025</label>
+      </div>
+    </div>
+
+    <!-- INFO PANEL -->
+    <div id="info-panel">
+      <div id="stats-block">
+        <h3>Statistics</h3>
+        <div id="stats-rows"></div>
+      </div>
+      <div id="sparklines-block">
+        <h3>Category</h3>
+        <div id="spark-list"></div>
+      </div>
+      <div id="events-block">
+        <h3>Historical Context</h3>
+        <div id="events-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CONSOLE -->
+  <div id="console">
+    <div id="console-header">
+      <h2>Mixing Console</h2>
+      <button class="console-mode-btn active" onclick="setConsoleMode('cat')" id="btn-cat">By Category</button>
+      <button class="console-mode-btn" onclick="setConsoleMode('all')" id="btn-all">All Metrics</button>
+      <div id="console-year-label">Selected year: <span id="console-year">2000</span></div>
+    </div>
+    <div id="faders"></div>
+  </div>
+
+</div>
+
+<script>
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// DATA \u2014 embedded inline
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+const PHES_DATA = {"meta":{"project":"PHES \u2014 Project Human Economic Synthesis","exported":"2026-03-07","coverage":"1975\u20132025","geography":"United Kingdom","note":"Reference dataset compiled from ONS, BoE, DWP, DLUHC, NHS England, HMT PESA, IFR. Annual figures. Verify against primary sources before publication."},"categories":{"A":{"name":"Monetary & Fiscal Policy","metrics":{"A1":{"name":"Bank of England Base Rate","unit":"% (year-end)","source":"Bank of England","series_code":"IUMABEDR","data":[{"year":1975,"value":11.25},{"year":1976,"value":14.25},{"year":1977,"value":7.0},{"year":1978,"value":12.5},{"year":1979,"value":17.0},{"year":1980,"value":16.0},{"year":1981,"value":12.0},{"year":1982,"value":10.0},{"year":1983,"value":9.0},{"year":1984,"value":9.5},{"year":1985,"value":11.5},{"year":1986,"value":10.0},{"year":1987,"value":8.5},{"year":1988,"value":13.0},{"year":1989,"value":15.0},{"year":1990,"value":14.0},{"year":1991,"value":10.5},{"year":1992,"value":7.0},{"year":1993,"value":5.5},{"year":1994,"value":6.25},{"year":1995,"value":6.5},{"year":1996,"value":5.94},{"year":1997,"value":7.25},{"year":1998,"value":6.25},{"year":1999,"value":5.5},{"year":2000,"value":6.0},{"year":2001,"value":4.0},{"year":2002,"value":4.0},{"year":2003,"value":3.75},{"year":2004,"value":4.75},{"year":2005,"value":4.5},{"year":2006,"value":5.0},{"year":2007,"value":5.75},{"year":2008,"value":2.0},{"year":2009,"value":0.5},{"year":2010,"value":0.5},{"year":2011,"value":0.5},{"year":2012,"value":0.5},{"year":2013,"value":0.5},{"year":2014,"value":0.5},{"year":2015,"value":0.5},{"year":2016,"value":0.25},{"year":2017,"value":0.5},{"year":2018,"value":0.75},{"year":2019,"value":0.75},{"year":2020,"value":0.1},{"year":2021,"value":0.25},{"year":2022,"value":3.5},{"year":2023,"value":5.25},{"year":2024,"value":4.75},{"year":2025,"value":4.5}]},"A2":{"name":"CPI Inflation","unit":"% YoY","source":"ONS","series_code":"D7G7","note":"Pre-1989 estimated; CPI series begins 1989","data":[{"year":1975,"value":24.2},{"year":1976,"value":16.5},{"year":1977,"value":15.8},{"year":1978,"value":8.3},{"year":1979,"value":13.4},{"year":1980,"value":18.0},{"year":1981,"value":11.9},{"year":1982,"value":8.6},{"year":1983,"value":4.6},{"year":1984,"value":5.0},{"year":1985,"value":6.1},{"year":1986,"value":3.4},{"year":1987,"value":4.2},{"year":1988,"value":4.9},{"year":1989,"value":7.8},{"year":1990,"value":9.5},{"year":1991,"value":5.9},{"year":1992,"value":3.7},{"year":1993,"value":1.6},{"year":1994,"value":2.4},{"year":1995,"value":3.5},{"year":1996,"value":2.5},{"year":1997,"value":1.8},{"year":1998,"value":1.6},{"year":1999,"value":1.3},{"year":2000,"value":0.8},{"year":2001,"value":1.2},{"year":2002,"value":1.3},{"year":2003,"value":1.4},{"year":2004,"value":1.3},{"year":2005,"value":2.1},{"year":2006,"value":2.3},{"year":2007,"value":2.3},{"year":2008,"value":3.6},{"year":2009,"value":2.2},{"year":2010,"value":3.3},{"year":2011,"value":4.5},{"year":2012,"value":2.8},{"year":2013,"value":2.6},{"year":2014,"value":1.5},{"year":2015,"value":0.0},{"year":2016,"value":0.7},{"year":2017,"value":2.7},{"year":2018,"value":2.5},{"year":2019,"value":1.8},{"year":2020,"value":0.9},{"year":2021,"value":2.6},{"year":2022,"value":9.1},{"year":2023,"value":7.3},{"year":2024,"value":2.6},{"year":2025,"value":2.8}]},"A3":{"name":"RPI Inflation","unit":"% YoY","source":"ONS","series_code":"CZBH","data":[{"year":1975,"value":24.9},{"year":1976,"value":15.1},{"year":1977,"value":12.1},{"year":1978,"value":8.4},{"year":1979,"value":17.2},{"year":1980,"value":21.5},{"year":1981,"value":11.9},{"year":1982,"value":8.6},{"year":1983,"value":4.6},{"year":1984,"value":5.0},{"year":1985,"value":6.1},{"year":1986,"value":3.4},{"year":1987,"value":4.1},{"year":1988,"value":6.8},{"year":1989,"value":8.3},{"year":1990,"value":10.9},{"year":1991,"value":7.5},{"year":1992,"value":4.3},{"year":1993,"value":3.0},{"year":1994,"value":2.3},{"year":1995,"value":3.5},{"year":1996,"value":2.4},{"year":1997,"value":3.1},{"year":1998,"value":3.4},{"year":1999,"value":1.6},{"year":2000,"value":3.0},{"year":2001,"value":1.8},{"year":2002,"value":1.7},{"year":2003,"value":2.9},{"year":2004,"value":3.0},{"year":2005,"value":2.8},{"year":2006,"value":3.2},{"year":2007,"value":4.3},{"year":2008,"value":4.0},{"year":2009,"value":-0.5},{"year":2010,"value":4.6},{"year":2011,"value":5.2},{"year":2012,"value":3.2},{"year":2013,"value":3.3},{"year":2014,"value":2.4},{"year":2015,"value":1.0},{"year":2016,"value":1.8},{"year":2017,"value":3.6},{"year":2018,"value":3.3},{"year":2019,"value":2.6},{"year":2020,"value":1.5},{"year":2021,"value":4.8},{"year":2022,"value":13.4},{"year":2023,"value":10.1},{"year":2024,"value":3.5},{"year":2025,"value":3.8}]},"A4":{"name":"M4 Money Supply Growth","unit":"% YoY","source":"Bank of England","series_code":"LPMVWYX","data":[{"year":1975,"value":6.2},{"year":1976,"value":8.5},{"year":1977,"value":9.3},{"year":1978,"value":15.0},{"year":1979,"value":11.7},{"year":1980,"value":19.4},{"year":1981,"value":13.8},{"year":1982,"value":9.0},{"year":1983,"value":11.2},{"year":1984,"value":10.1},{"year":1985,"value":13.2},{"year":1986,"value":15.7},{"year":1987,"value":15.6},{"year":1988,"value":17.0},{"year":1989,"value":17.7},{"year":1990,"value":16.0},{"year":1991,"value":6.7},{"year":1992,"value":3.5},{"year":1993,"value":4.5},{"year":1994,"value":4.7},{"year":1995,"value":9.6},{"year":1996,"value":9.5},{"year":1997,"value":10.7},{"year":1998,"value":8.3},{"year":1999,"value":3.4},{"year":2000,"value":8.1},{"year":2001,"value":8.5},{"year":2002,"value":6.9},{"year":2003,"value":7.0},{"year":2004,"value":9.5},{"year":2005,"value":11.5},{"year":2006,"value":13.7},{"year":2007,"value":12.3},{"year":2008,"value":16.5},{"year":2009,"value":3.1},{"year":2010,"value":0.8},{"year":2011,"value":1.1},{"year":2012,"value":3.0},{"year":2013,"value":3.5},{"year":2014,"value":3.7},{"year":2015,"value":3.5},{"year":2016,"value":5.7},{"year":2017,"value":4.8},{"year":2018,"value":1.8},{"year":2019,"value":3.8},{"year":2020,"value":14.2},{"year":2021,"value":7.0},{"year":2022,"value":3.1},{"year":2023,"value":-3.5},{"year":2024,"value":0.8}]},"A5":{"name":"Government Debt as % GDP","unit":"%","source":"ONS","series_code":"HF6X","data":[{"year":1975,"value":47.0},{"year":1976,"value":49.0},{"year":1977,"value":49.5},{"year":1978,"value":48.0},{"year":1979,"value":43.4},{"year":1980,"value":46.1},{"year":1981,"value":46.5},{"year":1982,"value":44.7},{"year":1983,"value":44.3},{"year":1984,"value":44.5},{"year":1985,"value":43.7},{"year":1986,"value":42.6},{"year":1987,"value":40.2},{"year":1988,"value":35.4},{"year":1989,"value":29.3},{"year":1990,"value":26.0},{"year":1991,"value":25.0},{"year":1992,"value":28.1},{"year":1993,"value":32.9},{"year":1994,"value":38.5},{"year":1995,"value":41.2},{"year":1996,"value":42.3},{"year":1997,"value":42.7},{"year":1998,"value":40.6},{"year":1999,"value":38.6},{"year":2000,"value":36.7},{"year":2001,"value":35.0},{"year":2002,"value":34.2},{"year":2003,"value":35.0},{"year":2004,"value":37.0},{"year":2005,"value":39.7},{"year":2006,"value":41.8},{"year":2007,"value":41.7},{"year":2008,"value":47.4},{"year":2009,"value":60.0},{"year":2010,"value":72.2},{"year":2011,"value":76.6},{"year":2012,"value":79.0},{"year":2013,"value":82.5},{"year":2014,"value":84.3},{"year":2015,"value":85.2},{"year":2016,"value":85.3},{"year":2017,"value":84.6},{"year":2018,"value":83.3},{"year":2019,"value":83.7},{"year":2020,"value":99.4},{"year":2021,"value":96.0},{"year":2022,"value":96.6},{"year":2023,"value":97.8},{"year":2024,"value":98.8},{"year":2025,"value":97.5}]},"A6":{"name":"Quantitative Easing (Cumulative)","unit":"\u00a3bn","source":"Bank of England APF","note":"BoE Asset Purchase Facility cumulative total. QE began November 2009.","data":[{"year":2009,"value":75},{"year":2010,"value":200},{"year":2011,"value":275},{"year":2012,"value":375},{"year":2013,"value":375},{"year":2014,"value":375},{"year":2015,"value":375},{"year":2016,"value":435},{"year":2017,"value":445},{"year":2018,"value":445},{"year":2019,"value":445},{"year":2020,"value":645},{"year":2021,"value":895},{"year":2022,"value":844},{"year":2023,"value":745},{"year":2024,"value":688}]}}},"B":{"name":"Labour Market","metrics":{"B1":{"name":"Employment Rate (16-64)","unit":"%","source":"ONS LFS","series_code":"LF24","data":[{"year":1975,"value":72.5},{"year":1976,"value":72.8},{"year":1977,"value":73.0},{"year":1978,"value":73.2},{"year":1979,"value":73.5},{"year":1980,"value":72.5},{"year":1981,"value":69.5},{"year":1982,"value":68.4},{"year":1983,"value":67.5},{"year":1984,"value":67.8},{"year":1985,"value":68.4},{"year":1986,"value":68.6},{"year":1987,"value":69.7},{"year":1988,"value":71.4},{"year":1989,"value":73.0},{"year":1990,"value":73.4},{"year":1991,"value":71.8},{"year":1992,"value":70.4},{"year":1993,"value":69.5},{"year":1994,"value":70.0},{"year":1995,"value":70.5},{"year":1996,"value":71.1},{"year":1997,"value":72.0},{"year":1998,"value":72.7},{"year":1999,"value":73.0},{"year":2000,"value":74.5},{"year":2001,"value":74.4},{"year":2002,"value":74.3},{"year":2003,"value":74.6},{"year":2004,"value":74.7},{"year":2005,"value":74.9},{"year":2006,"value":74.5},{"year":2007,"value":74.3},{"year":2008,"value":74.5},{"year":2009,"value":72.7},{"year":2010,"value":70.5},{"year":2011,"value":70.5},{"year":2012,"value":70.7},{"year":2013,"value":71.5},{"year":2014,"value":73.0},{"year":2015,"value":73.7},{"year":2016,"value":74.5},{"year":2017,"value":75.1},{"year":2018,"value":75.6},{"year":2019,"value":76.2},{"year":2020,"value":75.0},{"year":2021,"value":75.5},{"year":2022,"value":75.6},{"year":2023,"value":75.8},{"year":2024,"value":74.9},{"year":2025,"value":74.5}]},"B2":{"name":"Unemployment Rate (ILO)","unit":"%","source":"ONS LFS","series_code":"MGSX","data":[{"year":1975,"value":3.9},{"year":1976,"value":5.3},{"year":1977,"value":5.7},{"year":1978,"value":5.4},{"year":1979,"value":4.7},{"year":1980,"value":6.4},{"year":1981,"value":9.8},{"year":1982,"value":11.3},{"year":1983,"value":12.4},{"year":1984,"value":11.7},{"year":1985,"value":11.2},{"year":1986,"value":11.2},{"year":1987,"value":10.3},{"year":1988,"value":8.4},{"year":1989,"value":7.1},{"year":1990,"value":6.9},{"year":1991,"value":8.8},{"year":1992,"value":10.1},{"year":1993,"value":10.4},{"year":1994,"value":9.6},{"year":1995,"value":8.6},{"year":1996,"value":8.1},{"year":1997,"value":7.0},{"year":1998,"value":6.3},{"year":1999,"value":6.0},{"year":2000,"value":5.4},{"year":2001,"value":5.1},{"year":2002,"value":5.2},{"year":2003,"value":5.0},{"year":2004,"value":4.7},{"year":2005,"value":4.8},{"year":2006,"value":5.4},{"year":2007,"value":5.3},{"year":2008,"value":5.7},{"year":2009,"value":7.6},{"year":2010,"value":7.9},{"year":2011,"value":8.1},{"year":2012,"value":7.9},{"year":2013,"value":7.6},{"year":2014,"value":6.2},{"year":2015,"value":5.4},{"year":2016,"value":4.9},{"year":2017,"value":4.4},{"year":2018,"value":4.1},{"year":2019,"value":3.8},{"year":2020,"value":4.5},{"year":2021,"value":4.5},{"year":2022,"value":3.7},{"year":2023,"value":4.2},{"year":2024,"value":4.4},{"year":2025,"value":4.5}]},"B3":{"name":"Real Average Weekly Earnings","unit":"\u00a3 (2015=100 index)","source":"ONS","series_code":"KAI7","note":"Real AWE \u2014 inflation adjusted. Index 2015=100.","data":[{"year":2000,"value":85.2},{"year":2001,"value":86.5},{"year":2002,"value":87.8},{"year":2003,"value":89.1},{"year":2004,"value":90.5},{"year":2005,"value":92.0},{"year":2006,"value":93.5},{"year":2007,"value":95.2},{"year":2008,"value":94.0},{"year":2009,"value":93.5},{"year":2010,"value":93.0},{"year":2011,"value":91.5},{"year":2012,"value":91.0},{"year":2013,"value":90.8},{"year":2014,"value":91.5},{"year":2015,"value":100.0},{"year":2016,"value":101.5},{"year":2017,"value":101.3},{"year":2018,"value":101.8},{"year":2019,"value":103.5},{"year":2020,"value":104.8},{"year":2021,"value":106.2},{"year":2022,"value":102.5},{"year":2023,"value":103.8},{"year":2024,"value":106.5},{"year":2025,"value":107.2}]},"B4":{"name":"Nominal Average Weekly Earnings","unit":"\u00a3","source":"ONS","series_code":"KAB9","data":[{"year":2000,"value":327},{"year":2001,"value":342},{"year":2002,"value":355},{"year":2003,"value":369},{"year":2004,"value":385},{"year":2005,"value":400},{"year":2006,"value":416},{"year":2007,"value":436},{"year":2008,"value":451},{"year":2009,"value":453},{"year":2010,"value":463},{"year":2011,"value":474},{"year":2012,"value":480},{"year":2013,"value":487},{"year":2014,"value":498},{"year":2015,"value":507},{"year":2016,"value":520},{"year":2017,"value":534},{"year":2018,"value":549},{"year":2019,"value":567},{"year":2020,"value":573},{"year":2021,"value":604},{"year":2022,"value":638},{"year":2023,"value":682},{"year":2024,"value":728},{"year":2025,"value":758}]},"B5":{"name":"National Living/Minimum Wage","unit":"\u00a3/hr (adult rate)","source":"GOV.UK","data":[{"year":1999,"value":3.6},{"year":2000,"value":3.7},{"year":2001,"value":4.1},{"year":2002,"value":4.2},{"year":2003,"value":4.5},{"year":2004,"value":4.85},{"year":2005,"value":5.05},{"year":2006,"value":5.35},{"year":2007,"value":5.52},{"year":2008,"value":5.73},{"year":2009,"value":5.8},{"year":2010,"value":5.93},{"year":2011,"value":6.08},{"year":2012,"value":6.19},{"year":2013,"value":6.31},{"year":2014,"value":6.5},{"year":2015,"value":6.7},{"year":2016,"value":7.2},{"year":2017,"value":7.5},{"year":2018,"value":7.83},{"year":2019,"value":8.21},{"year":2020,"value":8.72},{"year":2021,"value":8.91},{"year":2022,"value":9.5},{"year":2023,"value":10.42},{"year":2024,"value":11.44},{"year":2025,"value":12.21}]},"B6":{"name":"Labour Productivity per Hour","unit":"Index 2019=100","source":"ONS","series_code":"LZVB","data":[{"year":1975,"value":52.0},{"year":1976,"value":53.5},{"year":1977,"value":53.8},{"year":1978,"value":55.2},{"year":1979,"value":56.0},{"year":1980,"value":57.5},{"year":1981,"value":59.0},{"year":1982,"value":60.5},{"year":1983,"value":62.5},{"year":1984,"value":64.8},{"year":1985,"value":66.5},{"year":1986,"value":68.0},{"year":1987,"value":70.5},{"year":1988,"value":73.0},{"year":1989,"value":74.5},{"year":1990,"value":75.0},{"year":1991,"value":75.5},{"year":1992,"value":77.0},{"year":1993,"value":79.5},{"year":1994,"value":82.0},{"year":1995,"value":83.5},{"year":1996,"value":85.0},{"year":1997,"value":87.0},{"year":1998,"value":88.5},{"year":1999,"value":90.0},{"year":2000,"value":92.5},{"year":2001,"value":93.5},{"year":2002,"value":94.5},{"year":2003,"value":95.5},{"year":2004,"value":97.0},{"year":2005,"value":98.5},{"year":2006,"value":100.0},{"year":2007,"value":101.5},{"year":2008,"value":100.5},{"year":2009,"value":98.5},{"year":2010,"value":99.5},{"year":2011,"value":99.8},{"year":2012,"value":99.5},{"year":2013,"value":99.8},{"year":2014,"value":100.2},{"year":2015,"value":100.5},{"year":2016,"value":100.8},{"year":2017,"value":101.0},{"year":2018,"value":101.5},{"year":2019,"value":100.0},{"year":2020,"value":103.5},{"year":2021,"value":102.0},{"year":2022,"value":101.5},{"year":2023,"value":101.8},{"year":2024,"value":102.0}]},"B7":{"name":"Gini Coefficient (income inequality)","unit":"0\u20131 scale","source":"ONS Effects of Taxes & Benefits","note":"Gini for equivalised disposable household income","data":[{"year":1977,"value":0.23},{"year":1978,"value":0.23},{"year":1979,"value":0.25},{"year":1980,"value":0.27},{"year":1981,"value":0.28},{"year":1982,"value":0.28},{"year":1983,"value":0.29},{"year":1984,"value":0.3},{"year":1985,"value":0.3},{"year":1986,"value":0.31},{"year":1987,"value":0.32},{"year":1988,"value":0.33},{"year":1989,"value":0.34},{"year":1990,"value":0.34},{"year":1991,"value":0.34},{"year":1992,"value":0.34},{"year":1993,"value":0.34},{"year":1994,"value":0.34},{"year":1995,"value":0.34},{"year":1996,"value":0.35},{"year":1997,"value":0.34},{"year":1998,"value":0.34},{"year":1999,"value":0.35},{"year":2000,"value":0.35},{"year":2001,"value":0.35},{"year":2002,"value":0.35},{"year":2003,"value":0.34},{"year":2004,"value":0.34},{"year":2005,"value":0.35},{"year":2006,"value":0.35},{"year":2007,"value":0.36},{"year":2008,"value":0.36},{"year":2009,"value":0.36},{"year":2010,"value":0.36},{"year":2011,"value":0.35},{"year":2012,"value":0.35},{"year":2013,"value":0.35},{"year":2014,"value":0.36},{"year":2015,"value":0.35},{"year":2016,"value":0.35},{"year":2017,"value":0.35},{"year":2018,"value":0.36},{"year":2019,"value":0.35},{"year":2020,"value":0.35},{"year":2021,"value":0.35},{"year":2022,"value":0.35},{"year":2023,"value":0.34}]}}},"C":{"name":"Housing","metrics":{"C1":{"name":"UK Median House Price","unit":"\u00a3","source":"ONS/HMLR HPI","data":[{"year":1975,"value":10388},{"year":1976,"value":11217},{"year":1977,"value":12069},{"year":1978,"value":14153},{"year":1979,"value":19025},{"year":1980,"value":22677},{"year":1981,"value":24188},{"year":1982,"value":25643},{"year":1983,"value":28534},{"year":1984,"value":31895},{"year":1985,"value":33452},{"year":1986,"value":37925},{"year":1987,"value":44950},{"year":1988,"value":55391},{"year":1989,"value":61495},{"year":1990,"value":59785},{"year":1991,"value":58327},{"year":1992,"value":55878},{"year":1993,"value":55614},{"year":1994,"value":58053},{"year":1995,"value":60534},{"year":1996,"value":64978},{"year":1997,"value":72754},{"year":1998,"value":79986},{"year":1999,"value":88932},{"year":2000,"value":100000},{"year":2001,"value":108207},{"year":2002,"value":129843},{"year":2003,"value":155630},{"year":2004,"value":177602},{"year":2005,"value":190451},{"year":2006,"value":207041},{"year":2007,"value":220935},{"year":2008,"value":210897},{"year":2009,"value":192647},{"year":2010,"value":205025},{"year":2011,"value":205834},{"year":2012,"value":210625},{"year":2013,"value":220742},{"year":2014,"value":240382},{"year":2015,"value":260079},{"year":2016,"value":288000},{"year":2017,"value":300000},{"year":2018,"value":311000},{"year":2019,"value":320000},{"year":2020,"value":316000},{"year":2021,"value":356000},{"year":2022,"value":390000},{"year":2023,"value":380000},{"year":2024,"value":370000}]},"C2":{"name":"House Price to Earnings Ratio","unit":"\u00d7 multiple","source":"ONS Housing Affordability","note":"Median house price / median workplace earnings. ONS data from 1997.","data":[{"year":1997,"value":3.54},{"year":1998,"value":3.61},{"year":1999,"value":3.97},{"year":2000,"value":4.27},{"year":2001,"value":4.63},{"year":2002,"value":5.58},{"year":2003,"value":6.44},{"year":2004,"value":7.16},{"year":2005,"value":7.19},{"year":2006,"value":7.23},{"year":2007,"value":7.25},{"year":2008,"value":6.77},{"year":2009,"value":6.27},{"year":2010,"value":6.72},{"year":2011,"value":6.65},{"year":2012,"value":6.68},{"year":2013,"value":6.95},{"year":2014,"value":7.72},{"year":2015,"value":8.0},{"year":2016,"value":7.72},{"year":2017,"value":7.83},{"year":2018,"value":7.96},{"year":2019,"value":7.83},{"year":2020,"value":8.01},{"year":2021,"value":9.05},{"year":2022,"value":9.12},{"year":2023,"value":8.26}]},"C3":{"name":"Homeownership Rate","unit":"%","source":"ONS / English Housing Survey","data":[{"year":1975,"value":53.0},{"year":1980,"value":56.4},{"year":1985,"value":62.0},{"year":1990,"value":67.5},{"year":1995,"value":67.5},{"year":2000,"value":70.0},{"year":2003,"value":71.0},{"year":2005,"value":70.3},{"year":2007,"value":70.3},{"year":2009,"value":68.4},{"year":2011,"value":66.4},{"year":2013,"value":65.2},{"year":2015,"value":64.0},{"year":2017,"value":63.0},{"year":2019,"value":64.6},{"year":2021,"value":65.2},{"year":2023,"value":65.4}]},"C4":{"name":"Private Renting Rate","unit":"%","source":"ONS / English Housing Survey","data":[{"year":1975,"value":19.0},{"year":1980,"value":13.0},{"year":1985,"value":10.0},{"year":1990,"value":9.0},{"year":1995,"value":10.0},{"year":2000,"value":10.0},{"year":2003,"value":10.0},{"year":2005,"value":11.0},{"year":2007,"value":13.0},{"year":2009,"value":14.0},{"year":2011,"value":16.0},{"year":2013,"value":18.0},{"year":2015,"value":19.0},{"year":2017,"value":20.0},{"year":2019,"value":19.0},{"year":2021,"value":19.0},{"year":2023,"value":19.0}]},"C5":{"name":"Social Housing Stock","unit":"Millions of units","source":"DLUHC Table 104","data":[{"year":1975,"value":6.4},{"year":1980,"value":6.5},{"year":1985,"value":5.9},{"year":1990,"value":5.1},{"year":1995,"value":4.5},{"year":2000,"value":4.0},{"year":2005,"value":3.9},{"year":2010,"value":3.9},{"year":2015,"value":4.0},{"year":2017,"value":4.0},{"year":2019,"value":4.0},{"year":2021,"value":4.0},{"year":2023,"value":4.0}]},"C6":{"name":"Annual New Housing Starts","unit":"Thousands","source":"DLUHC Table 213","data":[{"year":1975,"value":322},{"year":1976,"value":325},{"year":1977,"value":314},{"year":1978,"value":289},{"year":1979,"value":244},{"year":1980,"value":219},{"year":1981,"value":196},{"year":1982,"value":197},{"year":1983,"value":224},{"year":1984,"value":230},{"year":1985,"value":215},{"year":1986,"value":225},{"year":1987,"value":240},{"year":1988,"value":249},{"year":1989,"value":224},{"year":1990,"value":186},{"year":1991,"value":171},{"year":1992,"value":165},{"year":1993,"value":177},{"year":1994,"value":191},{"year":1995,"value":185},{"year":1996,"value":178},{"year":1997,"value":181},{"year":1998,"value":175},{"year":1999,"value":178},{"year":2000,"value":175},{"year":2001,"value":175},{"year":2002,"value":185},{"year":2003,"value":188},{"year":2004,"value":203},{"year":2005,"value":208},{"year":2006,"value":215},{"year":2007,"value":218},{"year":2008,"value":154},{"year":2009,"value":118},{"year":2010,"value":131},{"year":2011,"value":123},{"year":2012,"value":116},{"year":2013,"value":131},{"year":2014,"value":142},{"year":2015,"value":155},{"year":2016,"value":163},{"year":2017,"value":163},{"year":2018,"value":166},{"year":2019,"value":174},{"year":2020,"value":124},{"year":2021,"value":171},{"year":2022,"value":175},{"year":2023,"value":147}]}}},"D":{"name":"GDP & Trade","metrics":{"D1":{"name":"Real GDP per Capita","unit":"\u00a3 (2019 prices)","source":"ONS","series_code":"IHXW","data":[{"year":1975,"value":14820},{"year":1976,"value":15240},{"year":1977,"value":15380},{"year":1978,"value":15920},{"year":1979,"value":16350},{"year":1980,"value":15890},{"year":1981,"value":15580},{"year":1982,"value":15790},{"year":1983,"value":16390},{"year":1984,"value":16840},{"year":1985,"value":17450},{"year":1986,"value":18020},{"year":1987,"value":18960},{"year":1988,"value":20100},{"year":1989,"value":20640},{"year":1990,"value":20650},{"year":1991,"value":20070},{"year":1992,"value":19980},{"year":1993,"value":20400},{"year":1994,"value":21200},{"year":1995,"value":21750},{"year":1996,"value":22350},{"year":1997,"value":23200},{"year":1998,"value":24010},{"year":1999,"value":24720},{"year":2000,"value":25620},{"year":2001,"value":26080},{"year":2002,"value":26380},{"year":2003,"value":27000},{"year":2004,"value":27780},{"year":2005,"value":28230},{"year":2006,"value":29000},{"year":2007,"value":29890},{"year":2008,"value":29350},{"year":2009,"value":27820},{"year":2010,"value":28190},{"year":2011,"value":28240},{"year":2012,"value":28290},{"year":2013,"value":28900},{"year":2014,"value":29780},{"year":2015,"value":30560},{"year":2016,"value":31020},{"year":2017,"value":31460},{"year":2018,"value":31780},{"year":2019,"value":32080},{"year":2020,"value":29450},{"year":2021,"value":31200},{"year":2022,"value":32100},{"year":2023,"value":31950},{"year":2024,"value":32200},{"year":2025,"value":32500}]},"D2":{"name":"Real GDP Growth Rate","unit":"% YoY","source":"ONS","series_code":"IHYP","data":[{"year":1975,"value":-1.1},{"year":1976,"value":2.8},{"year":1977,"value":2.3},{"year":1978,"value":3.5},{"year":1979,"value":2.9},{"year":1980,"value":-2.8},{"year":1981,"value":-1.5},{"year":1982,"value":1.7},{"year":1983,"value":4.1},{"year":1984,"value":2.8},{"year":1985,"value":3.7},{"year":1986,"value":3.4},{"year":1987,"value":5.2},{"year":1988,"value":5.2},{"year":1989,"value":2.5},{"year":1990,"value":0.5},{"year":1991,"value":-1.5},{"year":1992,"value":0.2},{"year":1993,"value":2.2},{"year":1994,"value":3.9},{"year":1995,"value":3.1},{"year":1996,"value":2.5},{"year":1997,"value":3.3},{"year":1998,"value":3.5},{"year":1999,"value":3.2},{"year":2000,"value":3.7},{"year":2001,"value":2.5},{"year":2002,"value":2.0},{"year":2003,"value":2.8},{"year":2004,"value":2.5},{"year":2005,"value":2.7},{"year":2006,"value":2.8},{"year":2007,"value":2.3},{"year":2008,"value":-0.3},{"year":2009,"value":-4.2},{"year":2010,"value":1.9},{"year":2011,"value":1.5},{"year":2012,"value":1.4},{"year":2013,"value":2.1},{"year":2014,"value":3.1},{"year":2015,"value":2.3},{"year":2016,"value":1.9},{"year":2017,"value":1.9},{"year":2018,"value":1.3},{"year":2019,"value":1.6},{"year":2020,"value":-11.0},{"year":2021,"value":7.6},{"year":2022,"value":4.1},{"year":2023,"value":0.1},{"year":2024,"value":1.1},{"year":2025,"value":1.3}]},"D3":{"name":"Current Account Balance","unit":"% of GDP","source":"ONS","series_code":"AA6H","data":[{"year":1975,"value":-1.5},{"year":1976,"value":-0.7},{"year":1977,"value":0.2},{"year":1978,"value":0.5},{"year":1979,"value":-0.2},{"year":1980,"value":1.3},{"year":1981,"value":2.6},{"year":1982,"value":1.6},{"year":1983,"value":1.1},{"year":1984,"value":0.5},{"year":1985,"value":0.8},{"year":1986,"value":-0.1},{"year":1987,"value":-1.2},{"year":1988,"value":-3.5},{"year":1989,"value":-4.7},{"year":1990,"value":-3.5},{"year":1991,"value":-1.7},{"year":1992,"value":-1.5},{"year":1993,"value":-1.7},{"year":1994,"value":-0.5},{"year":1995,"value":-0.5},{"year":1996,"value":-0.7},{"year":1997,"value":0.4},{"year":1998,"value":0.0},{"year":1999,"value":-2.2},{"year":2000,"value":-2.2},{"year":2001,"value":-2.2},{"year":2002,"value":-1.7},{"year":2003,"value":-1.6},{"year":2004,"value":-2.1},{"year":2005,"value":-2.7},{"year":2006,"value":-3.3},{"year":2007,"value":-2.7},{"year":2008,"value":-1.4},{"year":2009,"value":-2.5},{"year":2010,"value":-3.0},{"year":2011,"value":-1.8},{"year":2012,"value":-3.8},{"year":2013,"value":-4.5},{"year":2014,"value":-4.8},{"year":2015,"value":-4.9},{"year":2016,"value":-5.2},{"year":2017,"value":-3.4},{"year":2018,"value":-3.6},{"year":2019,"value":-2.6},{"year":2020,"value":-2.6},{"year":2021,"value":-2.6},{"year":2022,"value":-3.7},{"year":2023,"value":-3.2},{"year":2024,"value":-3.0}]},"D4":{"name":"Manufacturing as % of GDP","unit":"%","source":"ONS Blue Book","data":[{"year":1975,"value":28.0},{"year":1980,"value":25.1},{"year":1985,"value":22.5},{"year":1990,"value":20.1},{"year":1995,"value":18.2},{"year":2000,"value":16.0},{"year":2005,"value":13.0},{"year":2010,"value":10.2},{"year":2015,"value":9.8},{"year":2016,"value":9.6},{"year":2017,"value":9.7},{"year":2018,"value":9.6},{"year":2019,"value":9.3},{"year":2020,"value":8.8},{"year":2021,"value":9.2},{"year":2022,"value":9.3},{"year":2023,"value":9.0}]},"D5":{"name":"Services as % of GDP","unit":"%","source":"ONS Blue Book","data":[{"year":1975,"value":53.0},{"year":1980,"value":56.0},{"year":1985,"value":60.0},{"year":1990,"value":63.5},{"year":1995,"value":68.0},{"year":2000,"value":72.0},{"year":2005,"value":75.0},{"year":2010,"value":77.0},{"year":2015,"value":78.5},{"year":2016,"value":78.8},{"year":2017,"value":79.0},{"year":2018,"value":79.2},{"year":2019,"value":79.5},{"year":2020,"value":80.0},{"year":2021,"value":79.8},{"year":2022,"value":80.0},{"year":2023,"value":80.2}]},"D6":{"name":"Government Deficit / Surplus","unit":"% of GDP","source":"ONS","series_code":"J5II","note":"Negative = deficit. Public sector net borrowing.","data":[{"year":1975,"value":-4.5},{"year":1976,"value":-5.2},{"year":1977,"value":-2.8},{"year":1978,"value":-4.1},{"year":1979,"value":-3.4},{"year":1980,"value":-3.0},{"year":1981,"value":-2.7},{"year":1982,"value":-2.5},{"year":1983,"value":-3.3},{"year":1984,"value":-3.8},{"year":1985,"value":-2.9},{"year":1986,"value":-2.4},{"year":1987,"value":-1.4},{"year":1988,"value":1.0},{"year":1989,"value":0.9},{"year":1990,"value":-0.1},{"year":1991,"value":-2.4},{"year":1992,"value":-6.3},{"year":1993,"value":-7.8},{"year":1994,"value":-6.8},{"year":1995,"value":-5.7},{"year":1996,"value":-4.3},{"year":1997,"value":-2.2},{"year":1998,"value":0.0},{"year":1999,"value":1.1},{"year":2000,"value":3.6},{"year":2001,"value":0.7},{"year":2002,"value":-1.7},{"year":2003,"value":-3.3},{"year":2004,"value":-3.4},{"year":2005,"value":-3.3},{"year":2006,"value":-2.7},{"year":2007,"value":-2.7},{"year":2008,"value":-5.1},{"year":2009,"value":-10.2},{"year":2010,"value":-9.0},{"year":2011,"value":-7.5},{"year":2012,"value":-8.1},{"year":2013,"value":-5.6},{"year":2014,"value":-5.0},{"year":2015,"value":-4.2},{"year":2016,"value":-3.2},{"year":2017,"value":-2.4},{"year":2018,"value":-2.2},{"year":2019,"value":-2.5},{"year":2020,"value":-15.3},{"year":2021,"value":-8.4},{"year":2022,"value":-5.1},{"year":2023,"value":-5.0},{"year":2024,"value":-4.5},{"year":2025,"value":-3.8}]}}},"E":{"name":"Social Outcomes","metrics":{"E1":{"name":"Life Expectancy at Birth","unit":"Years (M+F average)","source":"ONS National Life Tables","data":[{"year":1975,"value":72.4},{"year":1976,"value":72.7},{"year":1977,"value":72.9},{"year":1978,"value":73.2},{"year":1979,"value":73.4},{"year":1980,"value":73.7},{"year":1981,"value":74.0},{"year":1982,"value":74.3},{"year":1983,"value":74.5},{"year":1984,"value":74.8},{"year":1985,"value":74.9},{"year":1986,"value":75.1},{"year":1987,"value":75.4},{"year":1988,"value":75.5},{"year":1989,"value":75.8},{"year":1990,"value":76.0},{"year":1991,"value":76.2},{"year":1992,"value":76.5},{"year":1993,"value":76.7},{"year":1994,"value":77.0},{"year":1995,"value":77.0},{"year":1996,"value":77.2},{"year":1997,"value":77.5},{"year":1998,"value":77.7},{"year":1999,"value":77.9},{"year":2000,"value":78.1},{"year":2001,"value":78.3},{"year":2002,"value":78.5},{"year":2003,"value":78.6},{"year":2004,"value":79.0},{"year":2005,"value":79.2},{"year":2006,"value":79.5},{"year":2007,"value":79.7},{"year":2008,"value":79.9},{"year":2009,"value":80.2},{"year":2010,"value":80.5},{"year":2011,"value":80.8},{"year":2012,"value":80.9},{"year":2013,"value":81.0},{"year":2014,"value":81.3},{"year":2015,"value":81.0},{"year":2016,"value":81.2},{"year":2017,"value":81.3},{"year":2018,"value":81.3},{"year":2019,"value":81.4},{"year":2020,"value":80.4},{"year":2021,"value":81.0},{"year":2022,"value":81.1}]},"E2":{"name":"Relative Poverty Rate","unit":"% households below 60% median income AHC","source":"DWP HBAI","note":"After Housing Costs. Pre-1994 estimates.","data":[{"year":1979,"value":13.4},{"year":1981,"value":15.0},{"year":1983,"value":16.5},{"year":1985,"value":18.0},{"year":1987,"value":21.0},{"year":1989,"value":23.0},{"year":1991,"value":22.0},{"year":1993,"value":23.5},{"year":1995,"value":24.0},{"year":1997,"value":25.0},{"year":1999,"value":24.0},{"year":2001,"value":22.0},{"year":2003,"value":21.0},{"year":2005,"value":20.5},{"year":2007,"value":19.0},{"year":2009,"value":22.0},{"year":2011,"value":21.0},{"year":2013,"value":21.0},{"year":2015,"value":20.0},{"year":2017,"value":22.0},{"year":2019,"value":23.0},{"year":2020,"value":22.0},{"year":2021,"value":21.0},{"year":2022,"value":22.0},{"year":2023,"value":22.0}]},"E3":{"name":"Child Poverty Rate","unit":"% children below 60% median income AHC","source":"DWP HBAI","data":[{"year":1979,"value":14.0},{"year":1981,"value":18.0},{"year":1983,"value":22.0},{"year":1985,"value":25.0},{"year":1987,"value":28.0},{"year":1989,"value":30.0},{"year":1991,"value":30.0},{"year":1993,"value":33.0},{"year":1995,"value":33.0},{"year":1997,"value":34.0},{"year":1999,"value":33.0},{"year":2001,"value":30.0},{"year":2003,"value":29.0},{"year":2005,"value":28.0},{"year":2007,"value":27.0},{"year":2009,"value":29.0},{"year":2011,"value":27.0},{"year":2013,"value":27.0},{"year":2015,"value":28.0},{"year":2017,"value":30.0},{"year":2019,"value":31.0},{"year":2020,"value":31.0},{"year":2021,"value":29.0},{"year":2022,"value":30.0},{"year":2023,"value":30.0}]},"E4":{"name":"NHS Elective Waiting Time","unit":"Median weeks (RTT)","source":"NHS England","note":"Referral to Treatment. England only. Data from 2007.","data":[{"year":2007,"value":8.5},{"year":2008,"value":7.8},{"year":2009,"value":7.5},{"year":2010,"value":7.2},{"year":2011,"value":7.0},{"year":2012,"value":7.0},{"year":2013,"value":7.1},{"year":2014,"value":7.3},{"year":2015,"value":7.5},{"year":2016,"value":7.6},{"year":2017,"value":7.8},{"year":2018,"value":8.1},{"year":2019,"value":8.4},{"year":2020,"value":11.0},{"year":2021,"value":15.2},{"year":2022,"value":14.9},{"year":2023,"value":14.4},{"year":2024,"value":13.8}]},"E5":{"name":"Government Health & Social Care Spend","unit":"\u00a3bn (real 2023 prices)","source":"HMT PESA Table 4","data":[{"year":1979,"value":39.0},{"year":1980,"value":41.0},{"year":1981,"value":42.0},{"year":1982,"value":43.0},{"year":1983,"value":44.5},{"year":1984,"value":45.5},{"year":1985,"value":46.0},{"year":1986,"value":47.5},{"year":1987,"value":49.0},{"year":1988,"value":50.0},{"year":1989,"value":51.0},{"year":1990,"value":53.0},{"year":1991,"value":56.0},{"year":1992,"value":59.0},{"year":1993,"value":61.0},{"year":1994,"value":62.0},{"year":1995,"value":64.0},{"year":1996,"value":66.0},{"year":1997,"value":67.5},{"year":1998,"value":69.0},{"year":1999,"value":72.0},{"year":2000,"value":77.0},{"year":2001,"value":83.0},{"year":2002,"value":91.0},{"year":2003,"value":100.0},{"year":2004,"value":110.0},{"year":2005,"value":118.0},{"year":2006,"value":124.0},{"year":2007,"value":129.0},{"year":2008,"value":135.0},{"year":2009,"value":143.0},{"year":2010,"value":147.0},{"year":2011,"value":145.0},{"year":2012,"value":145.0},{"year":2013,"value":146.0},{"year":2014,"value":148.0},{"year":2015,"value":149.0},{"year":2016,"value":152.0},{"year":2017,"value":156.0},{"year":2018,"value":163.0},{"year":2019,"value":170.0},{"year":2020,"value":211.0},{"year":2021,"value":212.0},{"year":2022,"value":200.0},{"year":2023,"value":195.0}]}}},"F":{"name":"Population & Automation","metrics":{"F1":{"name":"Total UK Population","unit":"Millions","source":"ONS","series_code":"UKPOP","data":[{"year":1975,"value":56.2},{"year":1976,"value":56.2},{"year":1977,"value":56.2},{"year":1978,"value":56.2},{"year":1979,"value":56.2},{"year":1980,"value":56.3},{"year":1981,"value":56.4},{"year":1982,"value":56.5},{"year":1983,"value":56.6},{"year":1984,"value":56.7},{"year":1985,"value":56.7},{"year":1986,"value":56.9},{"year":1987,"value":57.0},{"year":1988,"value":57.1},{"year":1989,"value":57.4},{"year":1990,"value":57.6},{"year":1991,"value":57.8},{"year":1992,"value":58.0},{"year":1993,"value":58.2},{"year":1994,"value":58.4},{"year":1995,"value":58.6},{"year":1996,"value":58.8},{"year":1997,"value":59.0},{"year":1998,"value":59.2},{"year":1999,"value":59.5},{"year":2000,"value":59.8},{"year":2001,"value":60.1},{"year":2002,"value":60.5},{"year":2003,"value":60.9},{"year":2004,"value":61.3},{"year":2005,"value":61.8},{"year":2006,"value":62.3},{"year":2007,"value":62.8},{"year":2008,"value":63.4},{"year":2009,"value":63.8},{"year":2010,"value":64.1},{"year":2011,"value":64.6},{"year":2012,"value":64.9},{"year":2013,"value":65.3},{"year":2014,"value":65.6},{"year":2015,"value":66.0},{"year":2016,"value":66.4},{"year":2017,"value":66.8},{"year":2018,"value":67.1},{"year":2019,"value":67.5},{"year":2020,"value":67.7},{"year":2021,"value":67.8},{"year":2022,"value":68.3},{"year":2023,"value":68.7},{"year":2024,"value":69.0},{"year":2025,"value":69.3}]},"F2":{"name":"Robot Density","unit":"Robots per 10,000 workers","source":"IFR World Robotics","data":[{"year":2010,"value":32},{"year":2011,"value":38},{"year":2012,"value":44},{"year":2013,"value":49},{"year":2014,"value":58},{"year":2015,"value":62},{"year":2016,"value":65},{"year":2017,"value":71},{"year":2018,"value":85},{"year":2019,"value":101},{"year":2020,"value":111},{"year":2021,"value":113},{"year":2022,"value":109},{"year":2023,"value":115}]},"F3":{"name":"Automation Index (composite)","unit":"0\u2013100 index","source":"Derived \u2014 PHES composite","note":"Weighted composite: robot density (40%) + productivity deviation from 1975 baseline (35%) + fixed capex proxy (25%). Values above 22 are extrapolated beyond historical range.","data":[{"year":1975,"value":2.0},{"year":1980,"value":3.5},{"year":1985,"value":5.0},{"year":1990,"value":6.5},{"year":1995,"value":8.0},{"year":2000,"value":9.5},{"year":2005,"value":11.0},{"year":2010,"value":12.5},{"year":2011,"value":13.2},{"year":2012,"value":13.9},{"year":2013,"value":14.5},{"year":2014,"value":15.5},{"year":2015,"value":16.2},{"year":2016,"value":16.8},{"year":2017,"value":17.5},{"year":2018,"value":18.5},{"year":2019,"value":19.8},{"year":2020,"value":20.5},{"year":2021,"value":21.0},{"year":2022,"value":21.5},{"year":2023,"value":22.0},{"year":2024,"value":24.0},{"year":2025,"value":26.5}]}}},"G":{"name":"Demographics","metrics":{"G1":{"name":"UK Birth Rate","unit":"Live births per 1,000 population","source":"ONS Vital Statistics","data":[{"year":1975,"value":13.6},{"year":1976,"value":12.5},{"year":1977,"value":11.8},{"year":1978,"value":12.2},{"year":1979,"value":13.0},{"year":1980,"value":13.4},{"year":1981,"value":13.0},{"year":1982,"value":12.7},{"year":1983,"value":12.8},{"year":1984,"value":12.9},{"year":1985,"value":13.3},{"year":1986,"value":13.3},{"year":1987,"value":13.6},{"year":1988,"value":13.8},{"year":1989,"value":13.6},{"year":1990,"value":13.9},{"year":1991,"value":13.7},{"year":1992,"value":13.5},{"year":1993,"value":13.1},{"year":1994,"value":12.9},{"year":1995,"value":12.5},{"year":1996,"value":12.5},{"year":1997,"value":12.3},{"year":1998,"value":11.8},{"year":1999,"value":11.4},{"year":2000,"value":11.4},{"year":2001,"value":11.3},{"year":2002,"value":11.3},{"year":2003,"value":11.7},{"year":2004,"value":12.0},{"year":2005,"value":12.0},{"year":2006,"value":12.4},{"year":2007,"value":12.7},{"year":2008,"value":13.0},{"year":2009,"value":12.8},{"year":2010,"value":13.1},{"year":2011,"value":12.7},{"year":2012,"value":12.8},{"year":2013,"value":12.3},{"year":2014,"value":12.0},{"year":2015,"value":12.0},{"year":2016,"value":11.8},{"year":2017,"value":11.6},{"year":2018,"value":11.1},{"year":2019,"value":11.1},{"year":2020,"value":10.1},{"year":2021,"value":10.1},{"year":2022,"value":9.9},{"year":2023,"value":9.8}]},"G2":{"name":"Children Electively Home Educated","unit":"Thousands","source":"DfE EHE Statistics","note":"Reliable DfE data from 2016. Pre-2016 estimates from AHEd surveys.","data":[{"year":2010,"value":20.0},{"year":2011,"value":21.0},{"year":2012,"value":22.0},{"year":2013,"value":24.0},{"year":2014,"value":27.0},{"year":2015,"value":30.0},{"year":2016,"value":33.0},{"year":2017,"value":37.0},{"year":2018,"value":44.0},{"year":2019,"value":57.0},{"year":2020,"value":75.0},{"year":2021,"value":82.0},{"year":2022,"value":92.0},{"year":2023,"value":110.0}]}}}}};
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// CONSTANTS
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+const CAT_COLOURS = { A:'#f59e0b', B:'#22c55e', C:'#f97316', D:'#a855f7', E:'#ef4444', F:'#06b6d4', G:'#3b82f6' };
+const EVENTS = {
+  1979: "Thatcher elected. Monetarist policy begins. Interest rates hit 17%.",
+  1981: "Miners begin industrial action. Unemployment tops 2.5m.",
+  1984: "Miners' Strike. Privatisation programme accelerates.",
+  1987: "Black Monday stock market crash. Housing boom peaks.",
+  1990: "ERM entry. Poll Tax riots. Thatcher resigns.",
+  1992: "Black Wednesday. UK exits ERM. Interest rates spike to 15%.",
+  1997: "New Labour elected. Bank of England independence granted.",
+  2000: "Dot-com bubble peaks. FTSE 100 at 6,930.",
+  2003: "Iraq War. Top rate of income tax frozen at 40%.",
+  2007: "Northern Rock run. Global financial crisis begins.",
+  2008: "Lehman Brothers collapse. BoE base rate slashed to 2%.",
+  2009: "QE begins \u2014 \u00a375bn injected. Unemployment hits 2.5m.",
+  2010: "Coalition government. Austerity programme starts.",
+  2016: "Brexit referendum. Sterling falls 15%. Rate cut to 0.25%.",
+  2019: "Boris Johnson majority. COVID-19 detected in Wuhan.",
+  2020: "COVID-19 pandemic. GDP falls 11%. Furlough scheme launched.",
+  2021: "Vaccine rollout. Supply chain crisis. Inflation begins rising.",
+  2022: "Ukraine war. CPI peaks at 11.1%. Mini-budget crisis.",
+  2023: "Rate reaches 5.25%. Mortgage crisis. Cost of living peak.",
+  2024: "Rate cuts begin. Keir Starmer elected Prime Minister.",
+};
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// STATE
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+const state = {
+  activeMetric: 'A1',
+  year: 2000,
+  consoleMode: 'cat',
+};
+// Flatten all metrics for easy lookup
+const ALL_METRICS = {};
+for (const [catId, cat] of Object.entries(PHES_DATA.categories)) {
+  for (const [mid, m] of Object.entries(cat.metrics)) {
+    ALL_METRICS[mid] = { ...m, id: mid, cat: catId, catName: cat.name, colour: CAT_COLOURS[catId] };
+  }
+}
+
+// Interpolate: get value for any year (linear interpolation between known points)
+function getVal(mid, year) {
+  const m = ALL_METRICS[mid];
+  if (!m) return null;
+  const data = m.data;
+  if (!data || !data.length) return null;
+  // exact
+  const exact = data.find(d => d.year === year);
+  if (exact) return exact.value;
+  // interpolate
+  const before = [...data].reverse().find(d => d.year < year);
+  const after = data.find(d => d.year > year);
+  if (before && after) {
+    const t = (year - before.year) / (after.year - before.year);
+    return before.value + t * (after.value - before.value);
+  }
+  if (before) return before.value;
+  if (after) return after.value;
+  return null;
+}
+
+function formatVal(mid, val) {
+  if (val === null || val === undefined) return '\u2014';
+  const m = ALL_METRICS[mid];
+  const u = m.unit || '';
+  if (u.startsWith('\u00a3') && val >= 1000) {
+    if (val >= 1000000) return '\u00a3' + (val/1000000).toFixed(1) + 'm';
+    return '\u00a3' + Math.round(val).toLocaleString();
+  }
+  if (u === '%' || u.includes('% YoY') || u.includes('% of GDP')) return val.toFixed(1) + '%';
+  if (u === '0\u20131 scale') return val.toFixed(2);
+  if (u.includes('Millions')) return val.toFixed(1) + 'm';
+  if (u.includes('Thousands')) return Math.round(val) + 'k';
+  if (u.includes('Index')) return val.toFixed(1);
+  if (Number.isInteger(val)) return val.toLocaleString();
+  return val.toFixed(1);
+}
+
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// BUILD NAVIGATION
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+function buildNav() {
+  const nav = document.getElementById('nav-body');
+  nav.innerHTML = '';
+  for (const [catId, cat] of Object.entries(PHES_DATA.categories)) {
+    const col = CAT_COLOURS[catId];
+    const div = document.createElement('div');
+    div.className = 'nav-cat';
+    let html = `<div class="nav-cat-header">
+      <div class="nav-cat-dot" style="background:${col}"></div>
+      <div class="nav-cat-label">${cat.name}</div>
+      <div class="nav-cat-code">${catId}</div>
+    </div>`;
+    for (const [mid, m] of Object.entries(cat.metrics)) {
+      html += `<div class="nav-metric" id="nav-${mid}" onclick="selectMetric('${mid}')">
+        <span class="nav-metric-id">${mid}</span>
+        <span class="nav-metric-name">${m.name}</span>
+      </div>`;
+    }
+    div.innerHTML = html;
+    nav.appendChild(div);
+  }
+}
+
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// BUILD TICKER
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+function buildTicker() {
+  const track = document.getElementById('ticker-track');
+  const mids = Object.keys(ALL_METRICS);
+  // doubled for seamless loop
+  let html = '';
+  for (let pass = 0; pass < 2; pass++) {
+    for (const mid of mids) {
+      const m = ALL_METRICS[mid];
+      const val = getVal(mid, state.year);
+      const prevVal = getVal(mid, state.year - 1);
+      let deltaClass = 'flat', deltaStr = '\u2014';
+      if (val !== null && prevVal !== null) {
+        const d = val - prevVal;
+        deltaClass = d > 0 ? 'up' : d < 0 ? 'down' : 'flat';
+        deltaStr = (d > 0 ? '\u25b2' : d < 0 ? '\u25bc' : '\u2014') + ' ' + Math.abs(d).toFixed(1);
+      }
+      html += `<div class="tick-item" onclick="selectMetric('${mid}')">
+        <span class="tick-id">${mid}</span>
+        <span class="tick-val" style="color:${m.colour}">${formatVal(mid, val)}</span>
+        <span class="tick-name">${m.name.substring(0,22)}</span>
+        <span class="tick-delta ${deltaClass}">${deltaStr}</span>
+      </div>`;
+    }
+  }
+  track.innerHTML = html;
+}
+
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// MAIN CHART (D3)
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+function drawChart() {
+  const mid = state.activeMetric;
+  const m = ALL_METRICS[mid];
+  const svg = d3.select('#chart-svg');
+  svg.selectAll('*').remove();
+
+  const rect = document.getElementById('chart-canvas').getBoundingClientRect();
+  const W = rect.width, H = rect.height;
+  const margin = { top: 20, right: 30, bottom: 30, left: 55 };
+  const w = W - margin.left - margin.right;
+  const h = H - margin.top - margin.bottom;
+
+  svg.attr('viewBox', `0 0 ${W} ${H}`);
+
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const data = m.data;
+  const minY = d3.min(data, d => d.value);
+  const maxY = d3.max(data, d => d.value);
+  const padY = (maxY - minY) * 0.1 || 1;
+
+  const xScale = d3.scaleLinear()
+    .domain([d3.min(data, d => d.year), d3.max(data, d => d.year)])
+    .range([0, w]);
+
+  const yScale = d3.scaleLinear()
+    .domain([minY - padY, maxY + padY])
+    .range([h, 0]);
+
+  // Grid lines
+  const yTicks = yScale.ticks(6);
+  g.selectAll('.grid-line')
+    .data(yTicks)
+    .enter().append('line')
+    .attr('class', 'grid-line')
+    .attr('x1', 0).attr('x2', w)
+    .attr('y1', d => yScale(d)).attr('y2', d => yScale(d));
+
+  // Zero line if applicable
+  if (minY < 0 && maxY > 0) {
+    g.append('line').attr('class', 'zero-line')
+      .attr('x1', 0).attr('x2', w)
+      .attr('y1', yScale(0)).attr('y2', yScale(0));
+  }
+
+  // Area
+  const area = d3.area()
+    .x(d => xScale(d.year))
+    .y0(yScale(Math.max(minY - padY, 0)))
+    .y1(d => yScale(d.value))
+    .curve(d3.curveCatmullRom);
+
+  g.append('path')
+    .datum(data)
+    .attr('class', 'area-path')
+    .attr('d', area)
+    .attr('fill', m.colour);
+
+  // Main line
+  const line = d3.line()
+    .x(d => xScale(d.year))
+    .y(d => yScale(d.value))
+    .curve(d3.curveCatmullRom);
+
+  const path = g.append('path')
+    .datum(data)
+    .attr('class', 'main-line')
+    .attr('d', line)
+    .attr('stroke', m.colour)
+    .attr('stroke-dasharray', function() { return this.getTotalLength(); })
+    .attr('stroke-dashoffset', function() { return this.getTotalLength(); });
+
+  path.transition().duration(600).ease(d3.easeCubicOut)
+    .attr('stroke-dashoffset', 0);
+
+  // Selected year marker
+  const yearX = xScale(state.year);
+  g.append('line').attr('class', 'year-marker')
+    .attr('x1', yearX).attr('x2', yearX)
+    .attr('y1', 0).attr('y2', h);
+
+  // Year dot
+  const yv = getVal(mid, state.year);
+  if (yv !== null) {
+    g.append('circle')
+      .attr('cx', yearX)
+      .attr('cy', yScale(yv))
+      .attr('r', 5)
+      .attr('fill', m.colour)
+      .attr('stroke', '#0a0b0d')
+      .attr('stroke-width', 2);
+  }
+
+  // Event markers
+  const eventYears = Object.keys(EVENTS).map(Number).filter(y =>
+    y >= d3.min(data, d => d.year) && y <= d3.max(data, d => d.year)
+  );
+  g.selectAll('.event-dot')
+    .data(eventYears)
+    .enter().append('circle')
+    .attr('class', 'event-dot')
+    .attr('cx', d => xScale(d))
+    .attr('cy', h)
+    .attr('r', 3)
+    .attr('fill', '#f59e0b')
+    .attr('opacity', 0.5)
+    .append('title')
+    .text(d => d + ': ' + EVENTS[d]);
+
+  // Axes
+  const xAxis = d3.axisBottom(xScale)
+    .ticks(8).tickFormat(d3.format('d'))
+    .tickSize(-h);
+
+  const yAxis = d3.axisLeft(yScale)
+    .ticks(6)
+    .tickFormat(v => {
+      const u = m.unit || '';
+      if (u.startsWith('\u00a3') && Math.abs(v) >= 1000) return '\u00a3' + Math.round(v/1000) + 'k';
+      if (Math.abs(v) >= 1000000) return (v/1000000).toFixed(1) + 'm';
+      return v.toFixed(Math.abs(v) < 1 ? 2 : 1);
+    });
+
+  g.append('g').attr('class', 'axis')
+    .attr('transform', `translate(0,${h})`).call(xAxis)
+    .selectAll('line').attr('stroke', 'var(--border)').attr('opacity', 0.3);
+
+  g.append('g').attr('class', 'axis').call(yAxis);
+
+  // Interactive overlay
+  const overlay = g.append('rect')
+    .attr('width', w).attr('height', h)
+    .attr('fill', 'transparent')
+    .style('cursor', 'crosshair');
+
+  const vline = g.append('line').attr('class', 'crosshair')
+    .attr('y1', 0).attr('y2', h).attr('opacity', 0);
+  const hline = g.append('line').attr('class', 'crosshair')
+    .attr('x1', 0).attr('x2', w).attr('opacity', 0);
+  const tip = document.getElementById('chart-tooltip');
+
+  overlay.on('mousemove', function(event) {
+    const [mx] = d3.pointer(event);
+    const yr = Math.round(xScale.invert(mx));
+    const v = getVal(mid, yr);
+    if (v === null) return;
+    const cx = xScale(yr);
+    const cy = yScale(v);
+    vline.attr('x1', cx).attr('x2', cx).attr('opacity', 1);
+    hline.attr('y1', cy).attr('y2', cy).attr('opacity', 1);
+    const absX = cx + margin.left;
+    const absY = cy + margin.top;
+    tip.style.opacity = 1;
+    tip.style.left = (absX + 12) + 'px';
+    tip.style.top = (absY - 20) + 'px';
+    tip.querySelector('.tt-year').textContent = yr;
+    tip.querySelector('.tt-val').textContent = formatVal(mid, v);
+    tip.querySelector('.tt-val').style.color = m.colour;
+  }).on('mouseleave', function() {
+    vline.attr('opacity', 0);
+    hline.attr('opacity', 0);
+    tip.style.opacity = 0;
+  });
+}
+
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// INFO PANEL
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+function updateInfoPanel() {
+  const mid = state.activeMetric;
+  const m = ALL_METRICS[mid];
+  const yr = state.year;
+  const val = getVal(mid, yr);
+  const data = m.data;
+
+  // Header
+  document.getElementById('chart-metric-id').textContent = mid;
+  document.getElementById('chart-metric-name').textContent = m.name;
+  document.getElementById('chart-metric-name').style.color = m.colour;
+  document.getElementById('chart-metric-unit').textContent = m.unit;
+  document.getElementById('chart-value-num').textContent = formatVal(mid, val);
+  document.getElementById('chart-value-num').style.color = m.colour;
+  document.getElementById('chart-value-year').textContent = yr + (val === null ? ' \u2014 no data' : '');
+  document.getElementById('year-display').textContent = yr;
+  document.getElementById('console-year').textContent = yr;
+
+  // Stats
+  const vals = data.map(d => d.value);
+  const mn = d3.min(vals), mx = d3.max(vals);
+  const mnY = data.find(d => d.value === mn)?.year;
+  const mxY = data.find(d => d.value === mx)?.year;
+  const avg = d3.mean(vals);
+  const first = data[0], last = data[data.length-1];
+  const change = last.value - first.value;
+  const pct = ((last.value - first.value) / Math.abs(first.value) * 100);
+
+  document.getElementById('stats-rows').innerHTML = `
+    <div class="stat-row"><span class="stat-label">Current (${yr})</span><span class="stat-value" style="color:${m.colour}">${formatVal(mid, val)}</span></div>
+    <div class="stat-row"><span class="stat-label">Min \u2014 ${mnY}</span><span class="stat-value">${formatVal(mid, mn)}</span></div>
+    <div class="stat-row"><span class="stat-label">Max \u2014 ${mxY}</span><span class="stat-value">${formatVal(mid, mx)}</span></div>
+    <div class="stat-row"><span class="stat-label">Average</span><span class="stat-value">${formatVal(mid, avg)}</span></div>
+    <div class="stat-row"><span class="stat-label">Change ${first.year}\u2192${last.year}</span><span class="stat-value" style="color:${change>=0?'var(--green)':'var(--red)'}">
+      ${change >= 0 ? '+' : ''}${formatVal(mid, change)} (${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%)</span></div>
+    <div class="stat-row"><span class="stat-label">Source</span><span class="stat-value" style="color:var(--muted);font-size:10px">${m.source}</span></div>
+  `;
+
+  // Sparklines \u2014 same category
+  const catMetrics = Object.entries(ALL_METRICS).filter(([, v]) => v.cat === m.cat);
+  const sparkH3 = document.querySelector('#sparklines-block h3');
+  sparkH3.textContent = m.catName;
+
+  const sparkList = document.getElementById('spark-list');
+  sparkList.innerHTML = '';
+  for (const [smid, sm] of catMetrics) {
+    const sv = getVal(smid, yr);
+    const row = document.createElement('div');
+    row.className = 'spark-row';
+    row.onclick = () => selectMetric(smid);
+
+    // mini sparkline
+    const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svgEl.setAttribute('class', 'spark-svg');
+    svgEl.setAttribute('width', '60');
+    svgEl.setAttribute('height', '24');
+    const sd = sm.data;
+    if (sd.length > 1) {
+      const sx = d3.scaleLinear().domain([d3.min(sd,d=>d.year),d3.max(sd,d=>d.year)]).range([0,60]);
+      const sy = d3.scaleLinear().domain([d3.min(sd,d=>d.value),d3.max(sd,d=>d.value)]).range([22,2]);
+      const sl = d3.line().x(d=>sx(d.year)).y(d=>sy(d.value)).curve(d3.curveCatmullRom);
+      const pEl = document.createElementNS('http://www.w3.org/2000/svg','path');
+      pEl.setAttribute('d', sl(sd));
+      pEl.setAttribute('fill','none');
+      pEl.setAttribute('stroke', sm.colour);
+      pEl.setAttribute('stroke-width', smid === mid ? '2' : '1');
+      pEl.setAttribute('opacity', smid === mid ? '1' : '0.5');
+      svgEl.appendChild(pEl);
+      // current year dot
+      if (sv !== null) {
+        const dotY = sd.find(d => d.year <= yr);
+        if (dotY) {
+          const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+          c.setAttribute('cx', sx(yr > d3.max(sd,d=>d.year) ? d3.max(sd,d=>d.year) : yr));
+          c.setAttribute('cy', sy(sv));
+          c.setAttribute('r','2');
+          c.setAttribute('fill', sm.colour);
+          svgEl.appendChild(c);
+        }
+      }
+    }
+
+    row.innerHTML = `<span class="spark-id">${smid}</span>`;
+    row.appendChild(svgEl);
+    row.innerHTML += `<div class="spark-info">
+      <div class="spark-name">${sm.name}</div>
+      <div class="spark-val" style="color:${sm.colour}">${formatVal(smid, sv)}</div>
+    </div>`;
+    row.querySelector('.spark-svg').replaceWith(svgEl);
+    sparkList.appendChild(row);
+  }
+
+  // Events \u2014 nearby years
+  const evList = document.getElementById('events-list');
+  const relevant = Object.entries(EVENTS)
+    .filter(([y]) => Math.abs(parseInt(y) - yr) <= 4)
+    .sort((a,b) => a[0]-b[0]);
+  evList.innerHTML = relevant.length
+    ? relevant.map(([y,t]) => `<div class="event-item">
+        <div class="event-year">${y}${parseInt(y)===yr?' \u25c0 CURRENT':''}</div>
+        <div class="event-text">${t}</div>
+      </div>`).join('')
+    : `<div style="font-size:11px;color:var(--dim);padding:8px 0">No major events within \u00b14 years of ${yr}</div>`;
+}
+
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// MIXING CONSOLE FADERS
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+function buildConsole() {
+  const faders = document.getElementById('faders');
+  faders.innerHTML = '';
+
+  let metrics;
+  if (state.consoleMode === 'cat') {
+    const m = ALL_METRICS[state.activeMetric];
+    metrics = Object.entries(ALL_METRICS).filter(([,v]) => v.cat === m.cat);
+  } else {
+    metrics = Object.entries(ALL_METRICS);
+  }
+
+  for (const [mid, m] of metrics) {
+    const val = getVal(mid, state.year);
+    const allVals = m.data.map(d => d.value);
+    const minV = d3.min(allVals), maxV = d3.max(allVals);
+    const pct = val !== null ? ((val - minV) / (maxV - minV || 1)) * 100 : 0;
+
+    const ch = document.createElement('div');
+    ch.className = 'fader-channel' + (mid === state.activeMetric ? ' selected' : '');
+    ch.id = 'fader-' + mid;
+    ch.onclick = () => selectMetric(mid);
+
+    // VU dots (8 dots)
+    const vuCount = 8;
+    const litCount = Math.round(pct / 100 * vuCount);
+    let vuHtml = '';
+    for (let i = 0; i < vuCount; i++) {
+      let cls = '';
+      if (i < litCount) {
+        cls = i >= 6 ? 'lit-red' : i >= 4 ? 'lit-amber' : 'lit-green';
+      }
+      vuHtml += `<div class="vu-dot ${cls}"></div>`;
+    }
+
+    const knobBottom = (pct / 100) * 80; // 80% of track height
+    const displayVal = formatVal(mid, val);
+
+    ch.innerHTML = `
+      <div class="fader-id">${mid}</div>
+      <div class="fader-track" style="position:relative">
+        <div class="fader-fill" style="height:${pct}%;background:${m.colour}"></div>
+        <div class="fader-knob" style="bottom:calc(${pct}% - 4px)"></div>
+        <div class="fader-vu">${vuHtml}</div>
+      </div>
+      <div class="fader-value">${displayVal}</div>
+      <div class="fader-name">${m.name.substring(0,14)}</div>
+    `;
+    faders.appendChild(ch);
+  }
+
+  // Scroll selected into view
+  const sel = document.getElementById('fader-' + state.activeMetric);
+  if (sel) sel.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+}
+
+function setConsoleMode(mode) {
+  state.consoleMode = mode;
+  document.getElementById('btn-cat').classList.toggle('active', mode === 'cat');
+  document.getElementById('btn-all').classList.toggle('active', mode === 'all');
+  buildConsole();
+}
+
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// SELECT METRIC
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+function selectMetric(mid) {
+  // deactivate old
+  document.getElementById('nav-' + state.activeMetric)?.classList.remove('active');
+  state.activeMetric = mid;
+  document.getElementById('nav-' + mid)?.classList.add('active');
+  document.getElementById('nav-' + mid)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  drawChart();
+  updateInfoPanel();
+  buildConsole();
+}
+
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// YEAR SLIDER
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+document.getElementById('year-slider').addEventListener('input', function() {
+  state.year = parseInt(this.value);
+  document.getElementById('year-display').textContent = state.year;
+  document.getElementById('console-year').textContent = state.year;
+  buildTicker();
+  updateInfoPanel();
+  buildConsole();
+  // Redraw just the year marker without full redraw
+  drawChart();
+});
+
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// RESIZE
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawChart, 150);
+});
+
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+// INIT
+// \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
+buildNav();
+buildTicker();
+document.getElementById('nav-' + state.activeMetric)?.classList.add('active');
+drawChart();
+updateInfoPanel();
+buildConsole();
+
+</script>
+</body>
+</html>
